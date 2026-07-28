@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/custom_button.dart';
-import 'home_screen.dart';
+import '../services/auth_service.dart'; // 1. Tambahkan import ini
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -15,7 +15,7 @@ class LoginScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Spacer(),
-              
+
               // Ikon Logo DINOCO (Daun)
               Container(
                 width: 80,
@@ -31,7 +31,7 @@ class LoginScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              
+
               // Teks Judul
               const Text(
                 'DINOCO',
@@ -43,7 +43,7 @@ class LoginScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              
+
               // Tagline
               const Text(
                 'Koneksi Digital untuk Membangun\nSiklus Alam Organik',
@@ -54,32 +54,39 @@ class LoginScreen extends StatelessWidget {
                   height: 1.5,
                 ),
               ),
-              
+
               const Spacer(),
-              
-              // Tombol Login Google dari custom_button.dart
+
+              // Di dalam build method, cari CustomButton:
               CustomButton(
                 text: 'Masuk dengan Google',
-                icon: Icons.g_mobiledata_rounded, // Icon sementara untuk Google
-                onPressed: () {
-                  // TODO: Panggil fungsi Firebase Auth Login with Google di sini
-                  print("Tombol Login Ditekan");
-                  // Contoh navigasi (nanti diarahkan ke Lengkapi Profil / Home):
-                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
+                icon: Icons.g_mobiledata_rounded,
+                onPressed: () async {
+                  // 2. Timpa isi onPressed menjadi seperti ini:
+                  print("Proses Login Google dimulai...");
+
+                  // Panggil fungsi dari AuthService
+                  final result = await AuthService().signInWithGoogle();
+
+                  if (result.user != null) {
+                    if (result.isNewUser) {
+                      // TODO: Nanti arahkan ke Lengkapi Profil
+                      print("User Baru! Harus lengkapi profil.");
+                      // Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LengkapiProfilScreen()));
+                    } else {
+                      // User Lama, langsung ke Home
+                      print("User Lama. Langsung ke Home.");
+                    }
+                  } else {
+                    // Tampilkan notifikasi/snackbar kalau batal atau gagal
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Login dibatalkan atau gagal'),
+                      ),
+                    );
+                  }
                 },
               ),
-              const SizedBox(height: 24),
-              
-              // Teks Syarat & Ketentuan
-              const Text(
-                'Dengan masuk, Anda menyetujui Syarat & Ketentuan',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF9CA3AF),
-                ),
-              ),
-              const SizedBox(height: 32),
             ],
           ),
         ),
