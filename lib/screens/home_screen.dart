@@ -1,186 +1,127 @@
 import 'package:flutter/material.dart';
-import '../widgets/bottom_nav.dart';
-import '../widgets/custom_button.dart';
-import 'profile_screen.dart'; // Import halaman profil
+import 'buat_postingan_screen.dart';
+import '../widgets/bottom_nav_penampung.dart'; // Untuk ganti peran
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
-
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF0FDF4), // C.bg
-      bottomNavigationBar: BottomNavPenyedia(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          if (index == 2) {
-            // Pindah ke halaman profil jika tab Profil diklik
-            Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const ProfileScreen()));
-          } else {
-            setState(() {
-              _currentIndex = index;
-            });
-          }
-        },
-      ),
-      body: SafeArea(
-        child: Column(
+      backgroundColor: const Color(0xFFF0FDF4),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- HEADER ---
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Selamat pagi 👋', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
-                      Text('Andi Pratama', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
-                    ],
-                  ),
-                  InkWell(
-                    onTap: () {
-                      // TODO: Logika switch peran ke Penampung
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7), // C.greenLt
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.swap_horiz, size: 16, color: Color(0xFF15803D)),
-                          SizedBox(width: 4),
-                          Text('Ganti Peran', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF15803D))),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+            const Text('Selamat pagi 👋', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+            const Text('Andi Pratama', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+          ],
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
+            child: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const BottomNavPenampung()));
+              },
+              icon: const Icon(Icons.swap_horiz, size: 16, color: Color(0xFF15803D)),
+              label: const Text('Ganti Peran', style: TextStyle(color: Color(0xFF15803D), fontSize: 12, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFDCFCE7),
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               ),
             ),
-
-            // --- KONTEN BERANDA ---
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+          )
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // --- Card Dampak Personal ---
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Color(0xFF16A34A), Color(0xFF059669)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Impact Card (Gradient)
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF16A34A), Color(0xFF059669)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const Text('🌱 Dampak Personalmu', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(height: 12),
+                  RichText(
+                    text: const TextSpan(
+                      style: TextStyle(color: Colors.white, fontSize: 14, height: 1.5, fontFamily: 'Inter'),
                       children: [
-                        const Text('🌱 Dampak Personalmu', style: TextStyle(color: Colors.white70, fontSize: 13)),
-                        const SizedBox(height: 8),
-                        RichText(
-                          text: const TextSpan(
-                            style: TextStyle(color: Colors.white, fontSize: 14, height: 1.5, fontFamily: 'Inter'),
-                            children: [
-                              TextSpan(text: 'Berkat kamu, '),
-                              TextSpan(text: '47 kg', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                              TextSpan(text: ' sampah organik kini bermanfaat, bukan lagi menumpuk begitu saja.'),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        const Divider(color: Colors.white24, height: 1),
-                        const SizedBox(height: 14),
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _StatItem(angka: '8', label: 'Postingan'),
-                            _StatItem(angka: '6', label: 'Diklaim'),
-                            _StatItem(angka: '4', label: 'Selesai'),
-                          ],
-                        ),
+                        TextSpan(text: 'Berkat kamu, '),
+                        TextSpan(text: '47 kg', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                        TextSpan(text: ' sampah organik kini bermanfaat, bukan lagi menumpuk begitu saja.'),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
-
-                  // Tombol Buat Postingan
-                  CustomButton(
-                    text: 'Buat Postingan Baru',
-                    icon: Icons.add,
-                    onPressed: () {
-                      // TODO: Navigasi ke posting_form.dart
-                    },
+                  const Divider(color: Colors.white24, thickness: 1),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildStatItem('8', 'Postingan'),
+                      _buildStatItem('6', 'Diklaim'),
+                      _buildStatItem('4', 'Selesai'),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-
-                  // List Postingan Terbaru
-                  const Text('Postingan Terbaru', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
-                  const SizedBox(height: 10),
-                  
-                  // Dummy List
-                  _PostItem(cats: 'Sisa Sayur, Ampas Kopi', kg: '1.20', time: '2 jam lalu', status: 'Tersedia', bg: const Color(0xFFDCFCE7), cl: const Color(0xFF15803D)),
-                  _PostItem(cats: 'Daun & Ranting', kg: '3.00', time: '1 hari lalu', status: 'Diklaim', bg: const Color(0xFFFEF3C7), cl: const Color(0xFFD97706)),
-                  _PostItem(cats: 'Sisa Nasi & Roti', kg: '0.50', time: '3 hari lalu', status: 'Selesai', bg: const Color(0xFFF3F4F6), cl: const Color(0xFF6B7280)),
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+
+            // --- Tombol Buat Postingan ---
+            ElevatedButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const BuatPostinganScreen())),
+              icon: const Icon(Icons.add, color: Colors.white),
+              label: const Text('Buat Postingan Baru', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF16A34A),
+                foregroundColor: Colors.white,
+                minimumSize: const Size(double.infinity, 54),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                elevation: 0,
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // --- List Postingan Terbaru ---
+            const Text('Postingan Terbaru', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+            const SizedBox(height: 12),
+            _buildPostItem('Sisa Sayur, Ampas Kopi', '1.20 kg', '2 jam lalu', 'Tersedia', const Color(0xFFDCFCE7), const Color(0xFF15803D)),
+            _buildPostItem('Daun & Ranting', '3.00 kg', '1 hari lalu', 'Diklaim', const Color(0xFFFEF3C7), const Color(0xFFD97706)),
+            _buildPostItem('Sisa Nasi & Roti', '0.50 kg', '3 hari lalu', 'Selesai', const Color(0xFFF3F4F6), const Color(0xFF6B7280)),
           ],
         ),
       ),
     );
   }
-}
 
-// Widget Kecil untuk Statistik di dalam Impact Card
-class _StatItem extends StatelessWidget {
-  final String angka;
-  final String label;
-  const _StatItem({required this.angka, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildStatItem(String value, String label) {
     return Column(
       children: [
-        Text(angka, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
-        Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70)),
+        Text(value, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
       ],
     );
   }
-}
 
-// Widget Kecil untuk List Postingan
-class _PostItem extends StatelessWidget {
-  final String cats, kg, time, status;
-  final Color bg, cl;
-  const _PostItem({required this.cats, required this.kg, required this.time, required this.status, required this.bg, required this.cl});
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildPostItem(String title, String weight, String time, String status, Color bgStatus, Color textStatus) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE5E7EB))),
       child: Row(
         children: [
           Container(
@@ -193,16 +134,16 @@ class _PostItem extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(cats, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1A2E1D))),
-                const SizedBox(height: 3),
-                Text('$kg kg · $time', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+                Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+                const SizedBox(height: 4),
+                Text('$weight · $time', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
               ],
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-            child: Text(status, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: cl)),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: bgStatus, borderRadius: BorderRadius.circular(20)),
+            child: Text(status, style: TextStyle(color: textStatus, fontSize: 11, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
