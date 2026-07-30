@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
-import '../widgets/bottom_nav.dart';
-import 'home_screen.dart'; // Import home screen
-import '../services/auth_service.dart'; // 1. Tambahkan import ini
+import 'login_screen.dart';
+import 'list_alamat_screen.dart'; // Import halaman list alamat
+import 'pilih_peran_screen.dart'; // Import halaman pilih peran
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -32,60 +27,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Container(color: const Color(0xFFE5E7EB), height: 1.0),
         ),
       ),
-      bottomNavigationBar: BottomNavPenyedia(
-        currentIndex: 2, // Index 2 adalah Profil
-        onTap: (index) {
-          if (index == 0) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const HomeScreen()),
-            );
-          }
-        },
-      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            // Avatar & Nama
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: const Color(0xFF16A34A),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF16A34A).withValues(alpha: 0.25),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+            const SizedBox(height: 10),
+            Center(
+              child: Column(
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16A34A),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(
+                            0xFF16A34A,
+                          ).withValues(alpha: 0.25),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'AP',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Andi Pratama',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1A2E1D),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'andi.pratama@gmail.com',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
                   ),
                 ],
               ),
-              child: const Center(
-                child: Text(
-                  'AP',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Andi Pratama',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1A2E1D),
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'andi.pratama@gmail.com',
-              style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
             ),
             const SizedBox(height: 24),
 
@@ -110,11 +102,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: Color(0xFF6B7280),
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
+                          horizontal: 10,
+                          vertical: 4,
                         ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFDCFCE7),
@@ -131,8 +123,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () {},
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      // Mengarahkan kembali ke halaman Pilih Peran
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PilihPeranScreen(),
+                        ),
+                      );
+                    },
                     icon: const Icon(
                       Icons.swap_horiz,
                       size: 16,
@@ -142,9 +142,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'Ganti Peran',
                       style: TextStyle(color: Color(0xFF15803D)),
                     ),
-                    style: OutlinedButton.styleFrom(
+                    style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFDCFCE7),
-                      side: BorderSide.none,
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -184,17 +184,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 12),
 
+            // Navigasi Lainnya (Sudah disambungkan)
+            _buildNavButton(
+              context,
+              '📍 Daftar Alamat Saya',
+              const ListAlamatScreen(),
+            ),
+            _buildNavButton(
+              context,
+              '⚙️ Pengaturan Akun',
+              null,
+            ), // Null karena halamannya belum ada
+
+            const SizedBox(height: 12),
             // Tombol Logout
-            // Di bagian paling bawah, cari ElevatedButton untuk Logout:
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () async {
-                  // 2. Timpa isi onPressed menjadi seperti ini:
-                  await AuthService().signOut(); // Panggil fungsi Sign Out
-
-                  // Setelah sesi terhapus, kembalikan user ke layar pertama (Login)
-                  Navigator.of(context).popUntil((route) => route.isFirst);
+                onPressed: () {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (context) => const LoginScreen(),
+                    ),
+                    (route) => false,
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFFEE2E2),
@@ -210,7 +223,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: Color(0xFFDC2626),
                     fontWeight: FontWeight.bold,
                   ),
-                ), // C.red
+                ),
               ),
             ),
           ],
@@ -218,9 +231,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+
+  // Widget Bantuan Navigasi yang sudah diperbarui agar bisa menerima rute halaman
+  static Widget _buildNavButton(
+    BuildContext context,
+    String title,
+    Widget? targetScreen,
+  ) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: ListTile(
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF1A2E1D),
+          ),
+        ),
+        trailing: const Icon(Icons.chevron_right, color: Color(0xFF9CA3AF)),
+        onTap: () {
+          // Jika targetScreen ada isinya, maka akan pindah halaman
+          if (targetScreen != null) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => targetScreen),
+            );
+          }
+        },
+      ),
+    );
+  }
 }
 
-// Widget Bantuan untuk List Kontak
 class _ContactTile extends StatelessWidget {
   final String label, value;
   final bool isLast;
@@ -264,8 +312,9 @@ class _ContactTile extends StatelessWidget {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: const Color(0xFFF3F4F6),
+              color: const Color(0xFFF9FAFB),
               borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
             ),
             child: const Icon(Icons.edit, size: 14, color: Color(0xFF6B7280)),
           ),

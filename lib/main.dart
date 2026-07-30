@@ -58,7 +58,7 @@ class DinocoApp extends StatelessWidget {
                 final bool isNewUser = firestoreSnapshot.data ?? true;
 
                 if (isNewUser) {
-                  return const LengkapiProfilScreenSementara(); // BUKAN LoginScreen()
+                  return const LengkapiProfilScreen(); // BUKAN LoginScreen()
                 } else {
                   return const HomeScreen();
                 }
