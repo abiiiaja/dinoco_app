@@ -129,7 +129,7 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF16A34A).withOpacity(0.25),
+                          color: const Color(0xFF16A34A).withValues(alpha: 0.25),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),

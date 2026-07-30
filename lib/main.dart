@@ -3,9 +3,10 @@ import 'package:device_preview/device_preview.dart';
 import 'package:firebase_core/firebase_core.dart'; // Tambahkan ini
 import 'package:firebase_auth/firebase_auth.dart'; // Tambahkan ini
 import 'screens/login_screen.dart';
-import 'screens/home_screen.dart'; // Tambahkan ini untuk rute otomatis
+//import 'screens/home_screen.dart'; // Tambahkan ini untuk rute otomatis
 import 'services/auth_service.dart'; // Tambahkan ini
 import 'screens/lengkapi_profil_screen.dart';
+import 'widgets/bottom_nav_penyedia.dart'; // Sesuaikan folder jika berbeda
 
 void main() async {
   // 1. Wajib tambahkan dua baris ini untuk inisialisasi Firebase sebelum UI dirender
@@ -60,7 +61,7 @@ class DinocoApp extends StatelessWidget {
                 if (isNewUser) {
                   return const LengkapiProfilScreen(); // BUKAN LoginScreen()
                 } else {
-                  return const HomeScreen();
+                  return const BottomNavPenyedia();
                 }
               },
             );

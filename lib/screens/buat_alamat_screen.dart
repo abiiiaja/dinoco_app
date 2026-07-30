@@ -22,6 +22,7 @@ class _BuatAlamatScreenState extends State<BuatAlamatScreen> {
   bool _gpsBerhasil = false;
   bool _isLoadingLokasi = true;
   bool _isSaving = false;
+  bool _dilewatiManual = false;
 
   @override
   void initState() {
@@ -65,6 +66,8 @@ class _BuatAlamatScreenState extends State<BuatAlamatScreen> {
         timeLimit: const Duration(seconds: 5),
       );
 
+      if (_dilewatiManual) return;
+
       setState(() {
         _pinLocation = LatLng(posisi.latitude, posisi.longitude);
         _gpsBerhasil = true;
@@ -74,6 +77,7 @@ class _BuatAlamatScreenState extends State<BuatAlamatScreen> {
     } catch (e) {
       // Jika GPS gagal dalam 5 detik (timeout), akan masuk ke sini
       // dan peta tetap muncul tanpa loading
+      if (_dilewatiManual) return;
       setState(() {
         _gpsBerhasil = false;
         _isLoadingLokasi = false;
@@ -196,6 +200,7 @@ class _BuatAlamatScreenState extends State<BuatAlamatScreen> {
                           TextButton(
                             onPressed: () {
                               setState(() {
+                                _dilewatiManual = true;
                                 _gpsBerhasil = false;
                                 _isLoadingLokasi = false;
                               });
@@ -233,10 +238,16 @@ class _BuatAlamatScreenState extends State<BuatAlamatScreen> {
                             ),
                           ],
                         ),
-                        const Icon(
-                          Icons.location_on,
-                          color: Color(0xFF16A34A),
-                          size: 40,
+                        Transform.translate(
+                          offset: const Offset(
+                            0,
+                            -20,
+                          ), // geser ke atas setengah tinggi ikon
+                          child: const Icon(
+                            Icons.location_on,
+                            color: Color(0xFF16A34A),
+                            size: 40,
+                          ),
                         ),
                         Positioned(
                           bottom: 10,
@@ -246,11 +257,11 @@ class _BuatAlamatScreenState extends State<BuatAlamatScreen> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.95),
+                              color: Colors.white.withValues(alpha: 0.95),
                               borderRadius: BorderRadius.circular(20),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.1),
+                                  color: Colors.black.withValues(alpha: 0.1),
                                   blurRadius: 8,
                                 ),
                               ],
