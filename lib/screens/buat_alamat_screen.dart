@@ -9,13 +9,26 @@ class BuatAlamatScreen extends StatefulWidget {
 }
 
 class _BuatAlamatScreenState extends State<BuatAlamatScreen> {
-  final TextEditingController _alamatController = TextEditingController();
+  final TextEditingController _namaAlamatController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _namaAlamatController.addListener(_onTextChanged);
+  }
+
+  void _onTextChanged() {
+    setState(() {});
+  }
 
   @override
   void dispose() {
-    _alamatController.dispose();
+    _namaAlamatController.removeListener(_onTextChanged);
+    _namaAlamatController.dispose();
     super.dispose();
   }
+
+  bool get _isFormValid => _namaAlamatController.text.trim().isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -27,53 +40,78 @@ class _BuatAlamatScreenState extends State<BuatAlamatScreen> {
         elevation: 0,
         centerTitle: false,
         iconTheme: const IconThemeData(color: Color(0xFF1A2E1D)),
-        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(color: const Color(0xFFE5E7EB), height: 1)),
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1.0), child: Container(color: const Color(0xFFE5E7EB), height: 1.0)),
       ),
+      // Menggunakan SingleChildScrollView murni agar tidak ada masalah layout framework / frame drop saat keyboard muncul
       body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- Indikator Langkah ---
-            Padding(
-              padding: const EdgeInsets.only(top: 16, bottom: 10),
+            // --- Stepper Header ---
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB))),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _buildStep(1, 'Profil', true), _buildLine(true),
-                  _buildStep(2, 'Alamat', true), _buildLine(false),
-                  _buildStep(3, 'Peran', false),
+                  _buildStepCircle('1', true),
+                  _buildStepLine(true),
+                  _buildStepCircle('2', true),
+                  _buildStepLine(false),
+                  _buildStepCircle('3', false),
                 ],
               ),
             ),
-
-            // --- Peta (Dummy Map) ---
+            const SizedBox(height: 16),
+            
+            // --- Mock Maps Ala-ala (Ringan dan tidak nge-frame) ---
             Container(
-              margin: const EdgeInsets.all(16),
-              height: 200,
-              decoration: BoxDecoration(color: const Color(0xFFEAE6DF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE5E7EB))),
+              height: 180,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE2E8F0),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFCBD5E1)),
+              ),
               child: Stack(
-                alignment: Alignment.center,
                 children: [
-                  Positioned(top: 20, left: 20, child: Container(width: 80, height: 60, color: const Color(0xFFC8E8B0))),
-                  Positioned(bottom: 20, right: 20, child: Container(width: 100, height: 80, color: const Color(0xFFC8E8B0))),
-                  Positioned(top: 20, right: 40, child: Container(width: 50, height: 50, color: const Color(0xFFD6D0C8))),
-                  
-                  Container(
-                    width: 50, height: 50,
-                    decoration: BoxDecoration(color: const Color(0xFF16A34A).withOpacity(0.2), shape: BoxShape.circle),
-                    child: const Icon(Icons.location_on, color: Color(0xFF16A34A), size: 36),
-                  ),
-
-                  Positioned(
-                    bottom: 16,
+                  // Desain peta sederhana yang ringan
+                  Center(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(color: Colors.white.withOpacity(0.95), borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8)]),
+                      width: double.infinity,
+                      height: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: const Color(0xFFE2E8F0),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          '🗺️ [ Peta Lokasi ]',
+                          style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Marker Pin Lokasi di tengah
+                  const Center(
+                    child: Icon(Icons.location_pin, color: Color(0xFFDC2626), size: 40),
+                  ),
+                  // Label GPS Info di bawah peta
+                  Positioned(
+                    bottom: 12, left: 12, right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4)],
+                      ),
                       child: const Row(
                         children: [
-                          Icon(Icons.push_pin, size: 14, color: Color(0xFFD97706)),
-                          SizedBox(width: 6),
-                          Text('Geser peta untuk menyesuaikan pin', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF1A2E1D))),
+                          Icon(Icons.gps_fixed, color: Color(0xFF16A34A), size: 16),
+                          SizedBox(width: 8),
+                          Text('GPS aktif - Koordinat terdeteksi otomatis', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
                         ],
                       ),
                     ),
@@ -81,85 +119,73 @@ class _BuatAlamatScreenState extends State<BuatAlamatScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 20),
 
-            // --- Status GPS ---
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(10)),
-              child: const Row(
-                children: [
-                  Icon(Icons.gps_fixed, size: 16, color: Color(0xFF15803D)),
-                  SizedBox(width: 8),
-                  Text('GPS aktif · Koordinat terdeteksi otomatis', style: TextStyle(fontSize: 12, color: Color(0xFF15803D), fontWeight: FontWeight.w500)),
-                ],
+            // --- Input Nama Alamat ---
+            const Text('Nama Alamat (Privat)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _namaAlamatController,
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: Colors.white,
+                hintText: 'Rumah / Kantor / dll',
+                hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF16A34A))),
               ),
-            ),
-            const SizedBox(height: 24),
-
-            // --- Form Input Alamat ---
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Text('Nama Alamat (Privat)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
             ),
             const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextFormField(
-                controller: _alamatController,
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: const Color(0xFFF9FAFB),
-                  hintText: 'Rumah / Kantor / dll',
-                  hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF16A34A), width: 1.5)),
+            const Text('🔒 Nama ini hanya terlihat oleh kamu, tidak ditampilkan ke pengguna lain', style: TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+            const SizedBox(height: 30),
+
+            // --- Tombol Simpan Lokasi ---
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                // Jika belum diisi, tombol non-aktif (null) sehingga otomatis jadi abu-abu
+                onPressed: _isFormValid
+                    ? () {
+                        Navigator.push(context, MaterialPageRoute(builder: (context) => const PilihPeranScreen()));
+                      }
+                    : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF16A34A),
+                  disabledBackgroundColor: const Color(0xFFE5E7EB), // Warna abu-abu saat belum diisi
+                  foregroundColor: Colors.white,
+                  disabledForegroundColor: const Color(0xFF9CA3AF), // Warna teks saat abu-abu
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
                 ),
+                child: const Text('Simpan Lokasi', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
               ),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(left: 16, right: 16, top: 8),
-              child: Text('🔒 Nama ini hanya terlihat oleh kamu, tidak ditampilkan ke pengguna lain', style: TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE5E7EB)))),
-        child: ElevatedButton(
-          onPressed: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => const PilihPeranScreen()));
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF16A34A),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            elevation: 0,
-          ),
-          child: const Text('Simpan Lokasi', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-        ),
+    );
+  }
+
+  Widget _buildStepCircle(String step, bool isActive) {
+    return Container(
+      width: 28, height: 28,
+      decoration: BoxDecoration(
+        color: isActive ? const Color(0xFF16A34A) : Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: isActive ? const Color(0xFF16A34A) : const Color(0xFFD1D5DB)),
+      ),
+      child: Center(
+        child: Text(step, style: TextStyle(color: isActive ? Colors.white : const Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.bold)),
       ),
     );
   }
 
-  Widget _buildStep(int step, String label, bool isActive) {
-    return Column(
-      children: [
-        Container(
-          width: 24, height: 24,
-          decoration: BoxDecoration(color: isActive ? const Color(0xFF16A34A) : const Color(0xFFE5E7EB), shape: BoxShape.circle),
-          child: Center(child: Text(step.toString(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isActive ? Colors.white : const Color(0xFF6B7280)))),
-        ),
-        const SizedBox(height: 4),
-        Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: isActive ? const Color(0xFF16A34A) : const Color(0xFF6B7280))),
-      ],
+  Widget _buildStepLine(bool isActive) {
+    return Container(
+      width: 40, height: 2,
+      color: isActive ? const Color(0xFF16A34A) : const Color(0xFFD1D5DB),
     );
-  }
-
-  Widget _buildLine(bool isActive) {
-    return Container(width: 40, height: 2, margin: const EdgeInsets.only(bottom: 16, left: 8, right: 8), color: isActive ? const Color(0xFF16A34A) : const Color(0xFFE5E7EB));
   }
 }

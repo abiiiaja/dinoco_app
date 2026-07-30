@@ -10,6 +10,9 @@ class BuatPostinganScreen extends StatefulWidget {
 class _BuatPostinganScreenState extends State<BuatPostinganScreen> {
   final TextEditingController _beratController = TextEditingController();
   final Set<String> _selectedCategories = {};
+  
+  // Variabel untuk melacak apakah foto sudah diisi
+  int _jumlahFoto = 0;
 
   final List<String> _categories = [
     'Sisa Nasi & Roti', 'Sisa Sayur', 'Kulit & Ampas Buah', 'Ampas Kelapa',
@@ -32,6 +35,20 @@ class _BuatPostinganScreenState extends State<BuatPostinganScreen> {
       }
     });
   }
+
+  // Fungsi simulasi tambah foto saat kotak foto ditekan
+  void _tambahFotoSimulasi() {
+    setState(() {
+      if (_jumlahFoto < 3) {
+        _jumlahFoto++;
+      } else {
+        _jumlahFoto = 0; // Reset jika sudah 3
+      }
+    });
+  }
+
+  // Pengecekan apakah syarat wajib sudah terpenuhi
+  bool get _isFormValid => _jumlahFoto > 0 && _selectedCategories.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +89,7 @@ class _BuatPostinganScreenState extends State<BuatPostinganScreen> {
                     ),
                   ),
                   ElevatedButton(
-                    onPressed: () {}, // Nanti diarahkan ke List Alamat
+                    onPressed: () {},
                     style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDCFCE7), elevation: 0, padding: const EdgeInsets.symmetric(horizontal: 12)),
                     child: const Text('Ganti', style: TextStyle(color: Color(0xFF16A34A), fontSize: 12, fontWeight: FontWeight.bold)),
                   ),
@@ -84,20 +101,41 @@ class _BuatPostinganScreenState extends State<BuatPostinganScreen> {
             _buildSectionTitle('Foto Sampah (1-3 foto) *'),
             Row(
               children: List.generate(3, (index) => Expanded(
-                child: Container(
-                  margin: EdgeInsets.only(right: index < 2 ? 8 : 0),
-                  height: 90,
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB), style: BorderStyle.solid)),
-                  child: const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.camera_alt_outlined, color: Color(0xFF9CA3AF)),
-                      SizedBox(height: 4),
-                      Text('Tambah', style: TextStyle(fontSize: 11, color: Color(0xFF9CA3AF))),
-                    ],
+                child: Padding(
+                  padding: EdgeInsets.only(right: index < 2 ? 8 : 0),
+                  child: InkWell(
+                    onTap: _tambahFotoSimulasi,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      height: 90,
+                      decoration: BoxDecoration(
+                        color: index < _jumlahFoto ? const Color(0xFFDCFCE7) : Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: index < _jumlahFoto ? const Color(0xFF16A34A) : const Color(0xFFE5E7EB), width: index < _jumlahFoto ? 1.5 : 1),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            index < _jumlahFoto ? Icons.check_circle : Icons.camera_alt_outlined, 
+                            color: index < _jumlahFoto ? const Color(0xFF16A34A) : const Color(0xFF9CA3AF)
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            index < _jumlahFoto ? 'Terisi' : 'Tambah', 
+                            style: TextStyle(fontSize: 11, color: index < _jumlahFoto ? const Color(0xFF15803D) : const Color(0xFF9CA3AF), fontWeight: FontWeight.bold)
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               )),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _jumlahFoto > 0 ? '✔️ $_jumlahFoto foto dipilih (ketuk kotak untuk mengubah)' : '⚠️ Wajib mengisi minimal 1 foto (ketuk kotak untuk mengisi)',
+              style: TextStyle(fontSize: 11, color: _jumlahFoto > 0 ? const Color(0xFF15803D) : const Color(0xFFDC2626), fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 20),
 
@@ -123,6 +161,7 @@ class _BuatPostinganScreenState extends State<BuatPostinganScreen> {
                 final isSelected = _selectedCategories.contains(cat);
                 return InkWell(
                   onTap: () => _toggleCategory(cat),
+                  borderRadius: BorderRadius.circular(10),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
@@ -149,13 +188,17 @@ class _BuatPostinganScreenState extends State<BuatPostinganScreen> {
         padding: const EdgeInsets.all(16),
         decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE5E7EB)))),
         child: ElevatedButton(
-          onPressed: () {
-            Navigator.pop(context); // Kembali ke beranda setelah submit
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Postingan berhasil disubmit!')));
-          },
+          onPressed: _isFormValid
+              ? () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Postingan berhasil disubmit!')));
+                }
+              : null,
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF16A34A),
+            disabledBackgroundColor: const Color(0xFFE5E7EB), // Warna abu-abu jika belum valid
             foregroundColor: Colors.white,
+            disabledForegroundColor: const Color(0xFF9CA3AF),
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             elevation: 0,

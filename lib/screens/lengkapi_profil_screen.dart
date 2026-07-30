@@ -9,17 +9,16 @@ class LengkapiProfilScreen extends StatefulWidget {
 }
 
 class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
-  // Controller untuk input (Bisa diketik manual di emulator)
   final TextEditingController _namaController = TextEditingController(text: 'Andi Pratama');
-  final TextEditingController _hpController = TextEditingController(text: '');
-  final TextEditingController _tgController = TextEditingController(text: '');
-  final TextEditingController _lineController = TextEditingController(text: '');
+  final TextEditingController _hpController = TextEditingController();
+  final TextEditingController _telegramController = TextEditingController();
+  final TextEditingController _lineController = TextEditingController();
 
   @override
   void dispose() {
     _namaController.dispose();
     _hpController.dispose();
-    _tgController.dispose();
+    _telegramController.dispose();
     _lineController.dispose();
     super.dispose();
   }
@@ -33,88 +32,139 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
-        iconTheme: const IconThemeData(color: Color(0xFF1A2E1D)),
-        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(color: const Color(0xFFE5E7EB), height: 1)),
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1.0), child: Container(color: const Color(0xFFE5E7EB), height: 1.0)),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Column(
-                children: [
-                  Container(
-                    width: 72, height: 72,
-                    decoration: BoxDecoration(color: const Color(0xFF16A34A), shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0xFF16A34A).withOpacity(0.25), blurRadius: 12, offset: const Offset(0, 4))]),
-                    child: const Center(child: Text('AP', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 24))),
+      // Menggunakan ValueListenableBuilder agar hanya bagian tombol dan avatar yang merender ulang secara efisien tanpa nge-frame
+      body: ValueListenableBuilder(
+        valueListenable: _namaController,
+        builder: (context, namaValue, child) {
+          return ValueListenableBuilder(
+            valueListenable: _hpController,
+            builder: (context, hpValue, child2) {
+              final String nama = _namaController.text.trim();
+              final String hp = _hpController.text.trim();
+              
+              final bool isValid = nama.isNotEmpty && hp.isNotEmpty;
+              final String inisial = nama.isNotEmpty ? nama[0].toUpperCase() : 'A';
+
+              return SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 10),
+                      Center(
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 72, height: 72,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF16A34A), 
+                                shape: BoxShape.circle, 
+                                boxShadow: [BoxShadow(color: const Color(0xFF16A34A).withOpacity(0.25), blurRadius: 12, offset: const Offset(0, 4))]
+                              ),
+                              child: Center(
+                                child: Text(
+                                  inisial, 
+                                  style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text('Inisial otomatis mengikuti Nama Lengkap', style: TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      _buildFieldLabel('Nama Lengkap *'),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: _namaController,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: _inputDecoration('Masukkan nama lengkap'),
+                      ),
+                      const SizedBox(height: 16),
+
+                      _buildFieldLabel('Nomor HP *'),
+                      const SizedBox(height: 2),
+                      const Text('📱 Wajib terdaftar WhatsApp', style: TextStyle(fontSize: 11, color: Color(0xFF15803D), fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: _hpController,
+                        keyboardType: TextInputType.phone,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: _inputDecoration('Cth: 081234567890'),
+                      ),
+                      const SizedBox(height: 16),
+
+                      _buildFieldLabel('Telegram ID (Opsional)'),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: _telegramController,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: _inputDecoration('@username'),
+                      ),
+                      const SizedBox(height: 16),
+
+                      _buildFieldLabel('Line ID (Opsional)'),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: _lineController,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: _inputDecoration('Line ID'),
+                      ),
+                      const SizedBox(height: 24),
+
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: isValid
+                              ? () {
+                                  Navigator.push(context, MaterialPageRoute(builder: (context) => const BuatAlamatScreen()));
+                                }
+                              : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF16A34A),
+                            disabledBackgroundColor: const Color(0xFFE5E7EB), 
+                            foregroundColor: Colors.white,
+                            disabledForegroundColor: const Color(0xFF9CA3AF), 
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            elevation: 0,
+                          ),
+                          child: const Text('Simpan & Lanjutkan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  const Text('Foto dari akun Google · tidak dapat diubah', style: TextStyle(fontSize: 12, color: Color(0xFF9CA3AF))),
-                ],
-              ),
-            ),
-            const SizedBox(height: 30),
-
-            _buildInputLabel('Nama Lengkap'),
-            TextFormField(
-              controller: _namaController,
-              decoration: _inputDecoration('Nama kamu'),
-            ),
-            const SizedBox(height: 16),
-
-            _buildInputLabel('Nomor HP *'),
-            const Text('📱 Wajib terdaftar WhatsApp', style: TextStyle(fontSize: 11, color: Color(0xFF16A34A), fontWeight: FontWeight.w500)),
-            const SizedBox(height: 4),
-            TextFormField(
-              controller: _hpController,
-              keyboardType: TextInputType.phone,
-              decoration: _inputDecoration('+62 812 3456 7890'),
-            ),
-            const SizedBox(height: 16),
-
-            _buildInputLabel('Telegram ID (Opsional)'),
-            TextFormField(controller: _tgController, decoration: _inputDecoration('@username')),
-            const SizedBox(height: 16),
-
-            _buildInputLabel('Line ID (Opsional)'),
-            TextFormField(controller: _lineController, decoration: _inputDecoration('lineid_kamu')),
-          ],
-        ),
-      ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE5E7EB)))),
-        child: ElevatedButton(
-          onPressed: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => const BuatAlamatScreen()));
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF16A34A),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            elevation: 0,
-          ),
-          child: const Text('Simpan & Lanjutkan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-        ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
 
-  Widget _buildInputLabel(String text) {
-    return Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))));
+  Widget _buildFieldLabel(String label) {
+    return Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D)));
   }
 
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       filled: true,
-      fillColor: const Color(0xFFF9FAFB),
+      fillColor: Colors.white,
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+      hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF16A34A), width: 1.5)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF16A34A))),
     );
   }
 }
