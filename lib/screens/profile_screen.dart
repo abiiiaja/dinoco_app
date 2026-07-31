@@ -1,13 +1,123 @@
 import 'package:flutter/material.dart';
 import 'login_screen.dart';
-import 'list_alamat_screen.dart'; // Import halaman list alamat
-import 'pilih_peran_screen.dart'; // Import halaman pilih peran
+import 'list_alamat_screen.dart';
+import '../widgets/bottom_nav_penyedia.dart';
+import '../widgets/bottom_nav_penampung.dart';
+import '../globals.dart'; 
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  
+  void _tampilkanDialogEdit(String judul, String nilaiAwal, Function(String) saatDisimpan) {
+    TextEditingController editController = TextEditingController(text: nilaiAwal);
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text('Edit $judul', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+          content: TextField(
+            controller: editController,
+            decoration: InputDecoration(
+              hintText: 'Masukkan $judul baru',
+              filled: true, fillColor: const Color(0xFFF9FAFB),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF16A34A))),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal', style: TextStyle(color: Color(0xFF6B7280)))),
+            ElevatedButton(
+              onPressed: () {
+                saatDisimpan(editController.text.trim());
+                setState(() {}); 
+                Navigator.pop(context);
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              child: const Text('Simpan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _tampilkanBottomSheetPeran() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Ganti Peran Aktif', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+              const SizedBox(height: 8),
+              const Text('Pilih peran yang ingin kamu gunakan saat ini.', style: TextStyle(fontSize: 13, color: Color(0xFF6B7280))),
+              const SizedBox(height: 20),
+              
+              _buildPilihanPeranSheet('Penyedia', Icons.eco, 'Penyedia Sampah'),
+              const SizedBox(height: 12),
+              _buildPilihanPeranSheet('Penampung', Icons.recycling, 'Penampung Sampah'),
+              const SizedBox(height: 10),
+            ],
+          ),
+        );
+      }
+    );
+  }
+
+  Widget _buildPilihanPeranSheet(String namaPeran, IconData icon, String title) {
+    bool isSelected = globalPeran == namaPeran;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        Navigator.pop(context); 
+        if (globalPeran != namaPeran) {
+          setState(() { globalPeran = namaPeran; }); 
+          
+          if (namaPeran == 'Penyedia') {
+            Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const BottomNavPenyedia()), (route) => false);
+          } else {
+            Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const BottomNavPenampung()), (route) => false);
+          }
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFDCFCE7) : Colors.white,
+          border: Border.all(color: isSelected ? const Color(0xFF16A34A) : const Color(0xFFE5E7EB), width: isSelected ? 1.5 : 1),
+          borderRadius: BorderRadius.circular(12)
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: isSelected ? const Color(0xFF15803D) : const Color(0xFF9CA3AF)),
+            const SizedBox(width: 12),
+            Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isSelected ? const Color(0xFF15803D) : const Color(0xFF1A2E1D))),
+            const Spacer(),
+            if (isSelected) const Icon(Icons.check_circle, color: Color(0xFF16A34A), size: 20)
+          ],
+        )
+      )
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    String inisial = globalNama.isNotEmpty ? globalNama[0].toUpperCase() : '?';
+
     return Scaffold(
       backgroundColor: const Color(0xFFF0FDF4),
       appBar: AppBar(
@@ -28,18 +138,17 @@ class ProfileScreen extends StatelessWidget {
                   Container(
                     width: 72, height: 72,
                     decoration: BoxDecoration(color: const Color(0xFF16A34A), shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0xFF16A34A).withOpacity(0.25), blurRadius: 12, offset: const Offset(0, 4))]),
-                    child: const Center(child: Text('AP', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800))),
+                    child: Center(child: Text(inisial, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800))),
                   ),
                   const SizedBox(height: 10),
-                  const Text('Andi Pratama', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+                  Text(globalNama.isNotEmpty ? globalNama : 'Nama Pengguna', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
                   const SizedBox(height: 4),
-                  const Text('andi.pratama@gmail.com', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+                  const Text('user@email.com', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
                 ],
               ),
             ),
             const SizedBox(height: 24),
 
-            // Peran Aktif Card
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB))),
@@ -54,15 +163,12 @@ class ProfileScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(20)),
-                        child: const Text('Penyedia', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                        child: Text(globalPeran, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
                       ),
                     ],
                   ),
                   ElevatedButton.icon(
-                    onPressed: () {
-                      // Mengarahkan kembali ke halaman Pilih Peran
-                      Navigator.push(context, MaterialPageRoute(builder: (context) => const PilihPeranScreen()));
-                    },
+                    onPressed: _tampilkanBottomSheetPeran,
                     icon: const Icon(Icons.swap_horiz, size: 16, color: Color(0xFF15803D)),
                     label: const Text('Ganti Peran', style: TextStyle(color: Color(0xFF15803D))),
                     style: ElevatedButton.styleFrom(
@@ -76,25 +182,23 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // Kontak Settings List
             Container(
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB))),
-              child: const Column(
+              child: Column(
                 children: [
-                  _ContactTile(label: '📱 Nomor HP (WA)', value: '+62 812 3456 7890', isLast: false),
-                  _ContactTile(label: '✈️ Telegram', value: '@andi_pratama', isLast: false),
-                  _ContactTile(label: '🟢 Line ID', value: 'andi_prtm', isLast: true),
+                  _ContactTile(label: '📱 Nomor HP (WA)', value: globalHp.isNotEmpty ? globalHp : 'Belum diisi', isLast: false, onEdit: () => _tampilkanDialogEdit('Nomor HP', globalHp, (baru) => globalHp = baru)),
+                  _ContactTile(label: '✈️ Telegram', value: globalTelegram.isNotEmpty ? globalTelegram : 'Belum diisi', isLast: false, onEdit: () => _tampilkanDialogEdit('Telegram', globalTelegram, (baru) => globalTelegram = baru)),
+                  _ContactTile(label: '🟢 Line ID', value: globalLine.isNotEmpty ? globalLine : 'Belum diisi', isLast: true, onEdit: () => _tampilkanDialogEdit('Line ID', globalLine, (baru) => globalLine = baru)),
                 ],
               ),
             ),
             const SizedBox(height: 12),
 
-            // Navigasi Lainnya (Sudah disambungkan)
             _buildNavButton(context, '📍 Daftar Alamat Saya', const ListAlamatScreen()),
-            _buildNavButton(context, '⚙️ Pengaturan Akun', null), // Null karena halamannya belum ada
+            
+            // Tombol "Pengaturan Akun" sudah dihapus dari sini
 
             const SizedBox(height: 12),
-            // Tombol Logout
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -102,10 +206,7 @@ class ProfileScreen extends StatelessWidget {
                   Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => const LoginScreen()), (route) => false);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFEE2E2),
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  backgroundColor: const Color(0xFFFEE2E2), elevation: 0, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 child: const Text('Keluar', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
               ),
@@ -116,8 +217,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  // Widget Bantuan Navigasi yang sudah diperbarui agar bisa menerima rute halaman
-  static Widget _buildNavButton(BuildContext context, String title, Widget? targetScreen) {
+  Widget _buildNavButton(BuildContext context, String title, Widget? targetScreen) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB))),
@@ -125,7 +225,6 @@ class ProfileScreen extends StatelessWidget {
         title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
         trailing: const Icon(Icons.chevron_right, color: Color(0xFF9CA3AF)),
         onTap: () {
-          // Jika targetScreen ada isinya, maka akan pindah halaman
           if (targetScreen != null) {
             Navigator.push(context, MaterialPageRoute(builder: (context) => targetScreen));
           }
@@ -138,7 +237,9 @@ class ProfileScreen extends StatelessWidget {
 class _ContactTile extends StatelessWidget {
   final String label, value;
   final bool isLast;
-  const _ContactTile({required this.label, required this.value, required this.isLast});
+  final VoidCallback onEdit;
+  
+  const _ContactTile({required this.label, required this.value, required this.isLast, required this.onEdit});
 
   @override
   Widget build(BuildContext context) {
@@ -148,18 +249,23 @@ class _ContactTile extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
-              const SizedBox(height: 2),
-              Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF1A2E1D))),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+                const SizedBox(height: 2),
+                Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: value == 'Belum diisi' ? const Color(0xFF9CA3AF) : const Color(0xFF1A2E1D))),
+              ],
+            ),
           ),
-          Container(
-            width: 28, height: 28,
-            decoration: BoxDecoration(color: const Color(0xFFF9FAFB), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE5E7EB))),
-            child: const Icon(Icons.edit, size: 14, color: Color(0xFF6B7280)),
+          GestureDetector(
+            onTap: onEdit,
+            child: Container(
+              width: 32, height: 32,
+              decoration: BoxDecoration(color: const Color(0xFFF9FAFB), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE5E7EB))),
+              child: const Icon(Icons.edit, size: 16, color: Color(0xFF16A34A)), 
+            ),
           ),
         ],
       ),

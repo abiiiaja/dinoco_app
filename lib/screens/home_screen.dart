@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'buat_postingan_screen.dart';
-import '../widgets/bottom_nav_penampung.dart'; // Untuk ganti peran
+import '../globals.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -10,33 +10,17 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF0FDF4),
       appBar: AppBar(
+        automaticallyImplyLeading: false, 
         backgroundColor: Colors.white,
         elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Selamat pagi 👋', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
-            const Text('Andi Pratama', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+            Text(globalNama, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
           ],
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
-            child: ElevatedButton.icon(
-              onPressed: () {
-                Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const BottomNavPenampung()));
-              },
-              icon: const Icon(Icons.swap_horiz, size: 16, color: Color(0xFF15803D)),
-              label: const Text('Ganti Peran', style: TextStyle(color: Color(0xFF15803D), fontSize: 12, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDCFCE7),
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              ),
-            ),
-          )
-        ],
+        // Bagian actions (Tombol Ganti Peran) sudah dihapus
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

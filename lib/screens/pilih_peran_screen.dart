@@ -1,9 +1,35 @@
 import 'package:flutter/material.dart';
 import '../widgets/bottom_nav_penyedia.dart';
 import '../widgets/bottom_nav_penampung.dart';
+import '../globals.dart'; 
 
-class PilihPeranScreen extends StatelessWidget {
+class PilihPeranScreen extends StatefulWidget {
   const PilihPeranScreen({super.key});
+
+  @override
+  State<PilihPeranScreen> createState() => _PilihPeranScreenState();
+}
+
+class _PilihPeranScreenState extends State<PilihPeranScreen> {
+  String? _selectedRole;
+
+  void _simpanDanMasuk(Widget targetScreen) {
+    if (alamatSementara.isNotEmpty) {
+      globalAlamatList.add(alamatSementara);
+      alamatSementara = ''; 
+    }
+    
+    // 🔥 SIMPAN PERAN YANG DIPILIH KE GLOBAL
+    if (_selectedRole != null) {
+      globalPeran = _selectedRole!;
+    }
+    
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => targetScreen),
+      (route) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,110 +41,132 @@ class PilihPeranScreen extends StatelessWidget {
         elevation: 0,
         centerTitle: false,
         iconTheme: const IconThemeData(color: Color(0xFF1A2E1D)),
-        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(color: const Color(0xFFE5E7EB), height: 1)),
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1.0), child: Container(color: const Color(0xFFE5E7EB), height: 1.0)),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const Text(
-              'Pilih peran kamu sekarang. Kamu bisa mengganti kapan saja dari menu Profil.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Color(0xFF6B7280), height: 1.5),
-            ),
-            const SizedBox(height: 30),
-            
-            // --- CARD PENYEDIA ---
-            InkWell(
-              onTap: () {
-                Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const BottomNavPenyedia()));
-              },
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: const Color(0xFF16A34A), width: 2),
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [BoxShadow(color: const Color(0xFF16A34A).withOpacity(0.12), blurRadius: 8, offset: const Offset(0, 2))],
-                ),
-                child: Column(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB))),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 52, height: 52,
-                          decoration: BoxDecoration(color: const Color(0xFF16A34A), borderRadius: BorderRadius.circular(14)),
-                          child: const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
-                        ),
-                        const SizedBox(width: 14),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Penyedia', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
-                            Text('Saya punya sampah organik', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Posting sampah organikmu — sisa nasi, sayur, ampas tahu, daun, dll — agar bisa dimanfaatkan orang lain.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF374151), height: 1.5),
-                    ),
+                    _buildStepItem('1', 'Profil', true),
+                    _buildStepLine(true),
+                    _buildStepItem('2', 'Alamat', true),
+                    _buildStepLine(true),
+                    _buildStepItem('3', 'Peran', true),
                   ],
                 ),
               ),
-            ),
-            
-            const SizedBox(height: 16),
+              const SizedBox(height: 24),
+              
+              const Text('Bagaimana kamu ingin menggunakan Dinoco?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+              const SizedBox(height: 8),
+              const Text('Kamu bebas mengganti peran ini kapan saja melalui menu Profil.', style: TextStyle(fontSize: 13, color: Color(0xFF6B7280))),
+              const SizedBox(height: 24),
 
-            // --- CARD PENAMPUNG ---
-            InkWell(
-              onTap: () {
-                Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const BottomNavPenampung()));
-              },
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: const Color(0xFFE5E7EB), width: 2),
-                  borderRadius: BorderRadius.circular(16),
+              _buildRoleCard(
+                title: 'Penyedia Sampah',
+                description: 'Saya ingin membuang sampah organik agar dimanfaatkan oleh orang lain.',
+                icon: Icons.eco,
+                isSelected: _selectedRole == 'Penyedia',
+                onTap: () => setState(() => _selectedRole = 'Penyedia'),
+              ),
+              const SizedBox(height: 16),
+
+              _buildRoleCard(
+                title: 'Penampung Sampah',
+                description: 'Saya mencari sampah organik untuk keperluan kompos, pakan ternak, atau daur ulang.',
+                icon: Icons.recycling,
+                isSelected: _selectedRole == 'Penampung',
+                onTap: () => setState(() => _selectedRole = 'Penampung'),
+              ),
+              
+              const Spacer(),
+              
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _selectedRole != null
+                      ? () {
+                          if (_selectedRole == 'Penyedia') {
+                            _simpanDanMasuk(const BottomNavPenyedia());
+                          } else {
+                            _simpanDanMasuk(const BottomNavPenampung());
+                          }
+                        }
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF16A34A), disabledBackgroundColor: const Color(0xFFE5E7EB),
+                    foregroundColor: Colors.white, disabledForegroundColor: const Color(0xFF9CA3AF),
+                    padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), elevation: 0,
+                  ),
+                  child: const Text('Mulai Gunakan Aplikasi', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 52, height: 52,
-                          decoration: BoxDecoration(color: const Color(0xFF059669), borderRadius: BorderRadius.circular(14)),
-                          child: const Icon(Icons.recycling_rounded, color: Colors.white, size: 28),
-                        ),
-                        const SizedBox(width: 14),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Penampung', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
-                            Text('Saya butuh sampah organik', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Temukan sampah organik di sekitarmu untuk pakan ternak, kompos, atau keperluan lainnya.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF374151), height: 1.5),
-                    ),
-                  ],
-                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoleCard({required String title, required String description, required IconData icon, required bool isSelected, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFDCFCE7) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: isSelected ? const Color(0xFF16A34A) : const Color(0xFFE5E7EB), width: isSelected ? 1.5 : 1.0),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: isSelected ? const Color(0xFF16A34A) : const Color(0xFFF3F4F6), shape: BoxShape.circle),
+              child: Icon(icon, color: isSelected ? Colors.white : const Color(0xFF9CA3AF), size: 24),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: isSelected ? const Color(0xFF15803D) : const Color(0xFF1A2E1D))),
+                  const SizedBox(height: 6),
+                  Text(description, style: TextStyle(fontSize: 12, color: isSelected ? const Color(0xFF166534) : const Color(0xFF6B7280))),
+                ],
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildStepItem(String step, String label, bool isActive) {
+    return Column(
+      children: [
+        Container(
+          width: 28, height: 28,
+          decoration: BoxDecoration(color: isActive ? const Color(0xFF16A34A) : const Color(0xFFF3F4F6), shape: BoxShape.circle),
+          child: Center(child: Text(step, style: TextStyle(color: isActive ? Colors.white : const Color(0xFF9CA3AF), fontSize: 12, fontWeight: FontWeight.bold))),
+        ),
+        const SizedBox(height: 6),
+        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isActive ? const Color(0xFF16A34A) : const Color(0xFF9CA3AF))),
+      ],
+    );
+  }
+
+  Widget _buildStepLine(bool isActive) {
+    return Container(width: 30, height: 2, margin: const EdgeInsets.only(top: 13, left: 8, right: 8), color: isActive ? const Color(0xFF16A34A) : const Color(0xFFE5E7EB));
   }
 }

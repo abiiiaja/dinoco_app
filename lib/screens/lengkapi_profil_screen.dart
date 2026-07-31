@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'buat_alamat_screen.dart';
+import '../globals.dart'; 
 
 class LengkapiProfilScreen extends StatefulWidget {
   const LengkapiProfilScreen({super.key});
@@ -9,10 +10,10 @@ class LengkapiProfilScreen extends StatefulWidget {
 }
 
 class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
-  final TextEditingController _namaController = TextEditingController(text: 'Andi Pratama');
-  final TextEditingController _hpController = TextEditingController();
-  final TextEditingController _telegramController = TextEditingController();
-  final TextEditingController _lineController = TextEditingController();
+  late final TextEditingController _namaController = TextEditingController(text: globalNama);
+  late final TextEditingController _hpController = TextEditingController(text: globalHp == '+62 812 3456 7890' ? '' : globalHp);
+  late final TextEditingController _telegramController = TextEditingController(text: globalTelegram == '@andi_pratama' ? '' : globalTelegram);
+  late final TextEditingController _lineController = TextEditingController(text: globalLine == 'andi_prtm' ? '' : globalLine);
 
   @override
   void dispose() {
@@ -34,7 +35,6 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
         centerTitle: false,
         bottom: PreferredSize(preferredSize: const Size.fromHeight(1.0), child: Container(color: const Color(0xFFE5E7EB), height: 1.0)),
       ),
-      // Menggunakan ValueListenableBuilder agar hanya bagian tombol dan avatar yang merender ulang secara efisien tanpa nge-frame
       body: ValueListenableBuilder(
         valueListenable: _namaController,
         builder: (context, namaValue, child) {
@@ -53,23 +53,31 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 10),
+                      // --- Stepper Step 1 ---
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB))),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildStepItem('1', 'Profil', true),
+                            _buildStepLine(false),
+                            _buildStepItem('2', 'Alamat', false),
+                            _buildStepLine(false),
+                            _buildStepItem('3', 'Peran', false),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
                       Center(
                         child: Column(
                           children: [
                             Container(
                               width: 72, height: 72,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF16A34A), 
-                                shape: BoxShape.circle, 
-                                boxShadow: [BoxShadow(color: const Color(0xFF16A34A).withOpacity(0.25), blurRadius: 12, offset: const Offset(0, 4))]
-                              ),
-                              child: Center(
-                                child: Text(
-                                  inisial, 
-                                  style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800),
-                                ),
-                              ),
+                              decoration: BoxDecoration(color: const Color(0xFF16A34A), shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0xFF16A34A).withOpacity(0.25), blurRadius: 12, offset: const Offset(0, 4))]),
+                              child: Center(child: Text(inisial, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800))),
                             ),
                             const SizedBox(height: 8),
                             const Text('Inisial otomatis mengikuti Nama Lengkap', style: TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
@@ -80,45 +88,24 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
 
                       _buildFieldLabel('Nama Lengkap *'),
                       const SizedBox(height: 6),
-                      TextField(
-                        controller: _namaController,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        decoration: _inputDecoration('Masukkan nama lengkap'),
-                      ),
+                      TextField(controller: _namaController, autocorrect: false, enableSuggestions: false, decoration: _inputDecoration('Masukkan nama lengkap')),
                       const SizedBox(height: 16),
 
                       _buildFieldLabel('Nomor HP *'),
                       const SizedBox(height: 2),
                       const Text('📱 Wajib terdaftar WhatsApp', style: TextStyle(fontSize: 11, color: Color(0xFF15803D), fontWeight: FontWeight.w500)),
                       const SizedBox(height: 6),
-                      TextField(
-                        controller: _hpController,
-                        keyboardType: TextInputType.phone,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        decoration: _inputDecoration('Cth: 081234567890'),
-                      ),
+                      TextField(controller: _hpController, keyboardType: TextInputType.phone, autocorrect: false, enableSuggestions: false, decoration: _inputDecoration('Cth: 081234567890')),
                       const SizedBox(height: 16),
 
                       _buildFieldLabel('Telegram ID (Opsional)'),
                       const SizedBox(height: 6),
-                      TextField(
-                        controller: _telegramController,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        decoration: _inputDecoration('@username'),
-                      ),
+                      TextField(controller: _telegramController, autocorrect: false, enableSuggestions: false, decoration: _inputDecoration('@username')),
                       const SizedBox(height: 16),
 
                       _buildFieldLabel('Line ID (Opsional)'),
                       const SizedBox(height: 6),
-                      TextField(
-                        controller: _lineController,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        decoration: _inputDecoration('Line ID'),
-                      ),
+                      TextField(controller: _lineController, autocorrect: false, enableSuggestions: false, decoration: _inputDecoration('Line ID')),
                       const SizedBox(height: 24),
 
                       SizedBox(
@@ -126,17 +113,17 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
                         child: ElevatedButton(
                           onPressed: isValid
                               ? () {
+                                  globalNama = _namaController.text.trim();
+                                  globalHp = _hpController.text.trim();
+                                  globalTelegram = _telegramController.text.trim();
+                                  globalLine = _lineController.text.trim();
                                   Navigator.push(context, MaterialPageRoute(builder: (context) => const BuatAlamatScreen()));
                                 }
                               : null,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF16A34A),
-                            disabledBackgroundColor: const Color(0xFFE5E7EB), 
-                            foregroundColor: Colors.white,
-                            disabledForegroundColor: const Color(0xFF9CA3AF), 
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            elevation: 0,
+                            backgroundColor: const Color(0xFF16A34A), disabledBackgroundColor: const Color(0xFFE5E7EB), 
+                            foregroundColor: Colors.white, disabledForegroundColor: const Color(0xFF9CA3AF), 
+                            padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), elevation: 0,
                           ),
                           child: const Text('Simpan & Lanjutkan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                         ),
@@ -158,13 +145,33 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
 
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
-      filled: true,
-      fillColor: Colors.white,
-      hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+      filled: true, fillColor: Colors.white, hintText: hint, hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF16A34A))),
+    );
+  }
+
+  // --- Widget Stepper UI ---
+  Widget _buildStepItem(String step, String label, bool isActive) {
+    return Column(
+      children: [
+        Container(
+          width: 28, height: 28,
+          decoration: BoxDecoration(color: isActive ? const Color(0xFF16A34A) : const Color(0xFFF3F4F6), shape: BoxShape.circle),
+          child: Center(child: Text(step, style: TextStyle(color: isActive ? Colors.white : const Color(0xFF9CA3AF), fontSize: 12, fontWeight: FontWeight.bold))),
+        ),
+        const SizedBox(height: 6),
+        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isActive ? const Color(0xFF16A34A) : const Color(0xFF9CA3AF))),
+      ],
+    );
+  }
+
+  Widget _buildStepLine(bool isActive) {
+    return Container(
+      width: 30, height: 2,
+      margin: const EdgeInsets.only(top: 13, left: 8, right: 8),
+      color: isActive ? const Color(0xFF16A34A) : const Color(0xFFE5E7EB),
     );
   }
 }
