@@ -15,23 +15,28 @@ service cloud.firestore {
     match /postingan/{postinganId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
-                    && request.resource.data.id_penyedia == request.auth.uid
+                    && request.resource.data.uid_penyedia == request.auth.uid
                     && request.resource.data.berat_kg > 0
-                    && request.resource.data.foto_sampah.size() >= 1
-                    && request.resource.data.foto_sampah.size() <= 3
+                    && request.resource.data.foto_urls.size() >= 1
+                    && request.resource.data.foto_urls.size() <= 3
                     && request.resource.data.kategori_sampah.size() >= 1;
       allow update: if request.auth != null
-                    && resource.data.id_penyedia == request.auth.uid;
+                    && resource.data.uid_penyedia == request.auth.uid;
       allow delete: if request.auth != null
-                    && resource.data.id_penyedia == request.auth.uid
+                    && resource.data.uid_penyedia == request.auth.uid
                     && resource.data.status != 'Diklaim';
     }
 
     match /klaim/{klaimId} {
       allow read: if request.auth != null;
+      
+      // Hanya Penampung yang bisa membuat dokumen klaim
       allow create: if request.auth != null
                     && request.resource.data.id_penampung == request.auth.uid;
-      allow update: if request.auth != null;
+                    
+      // Hanya Penampung (jika ingin membatalkan) ATAU Penyedia (jika ingin menyetujui/menolak) yang bisa mengubah dokumen
+      allow update: if request.auth != null
+                    && (resource.data.id_penampung == request.auth.uid || resource.data.uid_penyedia == request.auth.uid);
     }
   }
 }

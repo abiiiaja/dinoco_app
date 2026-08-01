@@ -1,19 +1,196 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../utils/format_util.dart';
 
-class DetailPostPenyediaScreen extends StatelessWidget {
-  const DetailPostPenyediaScreen({super.key});
+class DetailPostPenyediaScreen extends StatefulWidget {
+  final String postinganId;
+  final Map<String, dynamic> postinganData;
+
+  const DetailPostPenyediaScreen({
+    super.key,
+    required this.postinganId,
+    required this.postinganData,
+  });
+
+  @override
+  State<DetailPostPenyediaScreen> createState() =>
+      _DetailPostPenyediaScreenState();
+}
+
+class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
+  bool _isProcessing = false;
+
+  // PERUBAHAN 1: Mengubah fungsi agar mengembalikan List (Daftar), bukan satu baris teks String
+  List<String> _getKategoriList(Map<String, dynamic> data) {
+    final List<dynamic> rawKategoriBaru = data['kategori_sampah'] ?? [];
+    final List<String> rawKategoriLama = List<String>.from(
+      data['kategori'] ?? [],
+    );
+    final List<String> kategoriDisplay = [];
+
+    if (rawKategoriBaru.isNotEmpty) {
+      for (var itemCat in rawKategoriBaru) {
+        if (itemCat is Map<String, dynamic>) {
+          final baku = itemCat['kategori_baku'] as String? ?? '';
+          final lainnya = itemCat['kategori_lainnya'] as String? ?? '';
+          if (baku == 'Lainnya' && lainnya.isNotEmpty) {
+            kategoriDisplay.add(lainnya);
+          } else if (baku.isNotEmpty && baku != 'Lainnya') {
+            kategoriDisplay.add(baku);
+          }
+        }
+      }
+    } else if (rawKategoriLama.isNotEmpty) {
+      kategoriDisplay.addAll(rawKategoriLama);
+    }
+    return kategoriDisplay.isNotEmpty ? kategoriDisplay : ['Tanpa Kategori'];
+  }
+
+  // Logika Batch Write Atomik
+  Future<void> _setujuiKlaim(String idKlaimTerpilih) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(
+          'Setujui Klaim?',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          'Klaim dari penampung lain akan otomatis ditolak dan status postingan menjadi "Diklaim".',
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: Color(0xFF6B7280)),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'Ya, Setujui',
+              style: TextStyle(
+                color: Color(0xFF16A34A),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    setState(() => _isProcessing = true);
+
+    try {
+      final batch = FirebaseFirestore.instance.batch();
+
+      // 1. Setujui klaim terpilih
+      final klaimTerpilihRef = FirebaseFirestore.instance
+          .collection('klaim')
+          .doc(idKlaimTerpilih);
+      batch.update(klaimTerpilihRef, {'status': 'Disetujui'});
+
+      // 2. Tolak klaim lain
+      final klaimLainSnap = await FirebaseFirestore.instance
+          .collection('klaim')
+          .where('id_postingan', isEqualTo: widget.postinganId)
+          .where('status', isEqualTo: 'Menunggu')
+          .get();
+
+      for (var doc in klaimLainSnap.docs) {
+        if (doc.id != idKlaimTerpilih) {
+          batch.update(doc.reference, {'status': 'Ditolak'});
+        }
+      }
+
+      // 3. Update status postingan ke 'Diklaim'
+      final postRef = FirebaseFirestore.instance
+          .collection('postingan')
+          .doc(widget.postinganId);
+      batch.update(postRef, {'status': 'Diklaim'});
+
+      await batch.commit();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Klaim berhasil disetujui!'),
+            backgroundColor: Color(0xFF16A34A),
+          ),
+        );
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal menyetujui klaim: $e'),
+            backgroundColor: const Color(0xFFDC2626),
+          ),
+        );
+        setState(() => _isProcessing = false);
+      }
+    }
+  }
+
+  // Buka Kontak URL
+  Future<void> _bukaKontak(String tipe, String data) async {
+    String urlString = '';
+    if (tipe == 'WA') {
+      String hp = data;
+      if (hp.startsWith('0')) hp = '62${hp.substring(1)}';
+      urlString = 'https://wa.me/$hp';
+    } else if (tipe == 'TG') {
+      urlString = 'https://t.me/${data.replaceAll('@', '')}';
+    } else if (tipe == 'LINE') {
+      urlString = 'https://line.me/ti/p/~$data';
+    }
+
+    final url = Uri.parse(urlString);
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final data = widget.postinganData;
+    final kategoriList = _getKategoriList(data); // Memanggil fungsi baru
+    final berat = data['berat_kg']?.toString() ?? '0';
+    final waktuPosting =
+        (data['waktu_dibuat'] ?? data['waktu_posting'] as Timestamp?)?.toDate();
+    final waktuLalu = waktuPosting != null
+        ? FormatUtil.waktuLalu(waktuPosting)
+        : 'Baru saja';
+
+    final List<dynamic> fotoUrls =
+        data['foto_urls'] ?? data['foto_sampah'] ?? [];
+    final imageUrl = fotoUrls.isNotEmpty ? fotoUrls.first.toString() : null;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF0FDF4),
       appBar: AppBar(
-        title: const Text('Detail Postingan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+        title: const Text(
+          'Detail Postingan',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF1A2E1D),
+          ),
+        ),
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
         iconTheme: const IconThemeData(color: Color(0xFF1A2E1D)),
-        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(color: const Color(0xFFE5E7EB), height: 1)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: const Color(0xFFE5E7EB), height: 1),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -34,27 +211,77 @@ class DetailPostPenyediaScreen extends StatelessWidget {
                   Container(
                     width: double.infinity,
                     height: 120,
-                    decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(10)),
-                    child: const Center(child: Text('🌿', style: TextStyle(fontSize: 48))),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDCFCE7),
+                      borderRadius: BorderRadius.circular(10),
+                      image: imageUrl != null
+                          ? DecorationImage(
+                              image: NetworkImage(imageUrl),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
+                    child: imageUrl == null
+                        ? const Center(
+                            child: Text('🌿', style: TextStyle(fontSize: 48)),
+                          )
+                        : null,
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _buildTag('Sisa Sayur'),
-                      const SizedBox(width: 8),
-                      _buildTag('Ampas Kopi/Teh'),
-                    ],
+
+                  // PERUBAHAN 2: Menggunakan Wrap untuk merender kategori satu per satu
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: kategoriList.map((k) => _buildTag(k)).toList(),
                   ),
+
                   const SizedBox(height: 12),
-                  const Row(
+
+                  // PERUBAHAN 3: Menggunakan Wrap untuk informasi Berat & Waktu agar kebal dari layar sempit
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Icon(Icons.scale, size: 14, color: Color(0xFFD97706)),
-                      SizedBox(width: 4),
-                      Text('1.20 kg', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
-                      SizedBox(width: 16),
-                      Icon(Icons.access_time, size: 14, color: Color(0xFF6B7280)),
-                      SizedBox(width: 4),
-                      Text('2 jam lalu', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.scale,
+                            size: 14,
+                            color: Color(0xFFD97706),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '$berat kg',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1A2E1D),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.access_time,
+                            size: 14,
+                            color: Color(0xFF6B7280),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            waktuLalu,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1A2E1D),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ],
@@ -63,25 +290,151 @@ class DetailPostPenyediaScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // --- Daftar Klaim Masuk ---
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Klaim Masuk', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(20)),
-                  child: const Text('3 penampung', style: TextStyle(color: Color(0xFFD97706), fontSize: 11, fontWeight: FontWeight.bold)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
+            StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('klaim')
+                  .where('id_postingan', isEqualTo: widget.postinganId)
+                  .where('status', isEqualTo: 'Menunggu')
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: Color(0xFF16A34A)),
+                  );
+                }
 
-            // Card Klaim 1
-            _buildClaimCard('BU', 'Budi Santoso', '30 menit lalu', const Color(0xFF16A34A), hasWA: true, hasTG: true, hasLine: false),
-            // Card Klaim 2
-            _buildClaimCard('SI', 'Siti Rahayu', '1 jam lalu', const Color(0xFF059669), hasWA: true, hasTG: false, hasLine: true),
-            // Card Klaim 3
-            _buildClaimCard('AH', 'Ahmad F.', '2 jam lalu', const Color(0xFF047857), hasWA: true, hasTG: false, hasLine: false),
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Text(
+                        'Terjadi kesalahan: ${snapshot.error}',
+                        style: const TextStyle(color: Color(0xFFDC2626)),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
+
+                final klaimDocs = snapshot.data?.docs.toList() ?? [];
+
+                // Urutkan data secara lokal seperti yang telah disepakati
+                klaimDocs.sort((a, b) {
+                  final dataA = a.data() as Map<String, dynamic>;
+                  final dataB = b.data() as Map<String, dynamic>;
+                  final waktuA = dataA['waktu_klaim'] as Timestamp?;
+                  final waktuB = dataB['waktu_klaim'] as Timestamp?;
+                  if (waktuA == null || waktuB == null) return 0;
+                  return waktuB.compareTo(waktuA);
+                });
+
+                return Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Klaim Masuk',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1A2E1D),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '${klaimDocs.length} penampung',
+                            style: const TextStyle(
+                              color: Color(0xFFD97706),
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    if (klaimDocs.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 20),
+                        child: Text(
+                          'Belum ada klaim baru yang masuk.',
+                          style: TextStyle(color: Color(0xFF6B7280)),
+                        ),
+                      ),
+
+                    ...klaimDocs.map((klaimDoc) {
+                      final klaimData = klaimDoc.data() as Map<String, dynamic>;
+                      final idPenampung = klaimData['id_penampung'];
+                      final waktuKlaim =
+                          (klaimData['waktu_klaim'] as Timestamp?)?.toDate();
+                      final waktuKlaimStr = waktuKlaim != null
+                          ? FormatUtil.waktuLalu(waktuKlaim)
+                          : 'Baru saja';
+
+                      return FutureBuilder<DocumentSnapshot>(
+                        future: FirebaseFirestore.instance
+                            .collection('users')
+                            .doc(idPenampung)
+                            .get(),
+                        builder: (context, userSnap) {
+                          if (!userSnap.hasData) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 10),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF16A34A),
+                                ),
+                              ),
+                            );
+                          }
+
+                          final userData =
+                              userSnap.data?.data() as Map<String, dynamic>? ??
+                              {};
+                          final name = userData['nama'] ?? 'Penampung';
+                          final initials = name.isNotEmpty
+                              ? name.substring(0, 2).toUpperCase()
+                              : '??';
+
+                          // Ekstrak kontak
+                          final noHp = userData['nomor_hp'] as String?;
+                          final tgId = userData['telegram_id'] as String?;
+                          final lineId = userData['line_id'] as String?;
+
+                          final hasWA = noHp != null && noHp.isNotEmpty;
+                          final hasTG = tgId != null && tgId.isNotEmpty;
+                          final hasLine = lineId != null && lineId.isNotEmpty;
+
+                          return _buildClaimCard(
+                            klaimDoc.id,
+                            initials,
+                            name,
+                            waktuKlaimStr,
+                            const Color(0xFF16A34A),
+                            hasWA: hasWA,
+                            hasTG: hasTG,
+                            hasLine: hasLine,
+                            noHp: noHp,
+                            tgId: tgId,
+                            lineId: lineId,
+                          );
+                        },
+                      );
+                    }),
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -91,65 +444,182 @@ class DetailPostPenyediaScreen extends StatelessWidget {
   Widget _buildTag(String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(20)),
-      child: Text(label, style: const TextStyle(color: Color(0xFF15803D), fontSize: 11, fontWeight: FontWeight.bold)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFDCFCE7),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Color(0xFF15803D),
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
     );
   }
 
-  Widget _buildClaimCard(String initials, String name, String time, Color avatarColor, {required bool hasWA, required bool hasTG, required bool hasLine}) {
+  Widget _buildClaimCard(
+    String idKlaim,
+    String initials,
+    String name,
+    String time,
+    Color avatarColor, {
+    required bool hasWA,
+    required bool hasTG,
+    required bool hasLine,
+    String? noHp,
+    String? tgId,
+    String? lineId,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE5E7EB))),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
       child: Column(
         children: [
           Row(
             children: [
               Container(
-                width: 40, height: 40,
-                decoration: BoxDecoration(color: avatarColor, shape: BoxShape.circle),
-                child: Center(child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: avatarColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1D))),
-                    Text('Mengajukan klaim $time', style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+                    Text(
+                      name,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1A2E1D),
+                      ),
+                    ),
+                    Text(
+                      'Mengajukan klaim $time',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF6B7280),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              if (hasWA) Expanded(child: _buildContactBtn('WA', const Color(0xFFDCFCE7), const Color(0xFF15803D))),
-              if (hasWA && (hasTG || hasLine)) const SizedBox(width: 8),
-              if (hasTG) Expanded(child: _buildContactBtn('TG', const Color(0xFFDBEAFE), const Color(0xFF1D4ED8))),
-              if (hasLine) Expanded(child: _buildContactBtn('LINE', const Color(0xFFDCFCE7), const Color(0xFF065F46))),
-            ],
-          ),
-          const SizedBox(height: 12),
+          if (hasWA || hasTG || hasLine)
+            Row(
+              children: [
+                if (hasWA)
+                  Expanded(
+                    child: _buildContactBtn(
+                      'WA',
+                      const Color(0xFFDCFCE7),
+                      const Color(0xFF15803D),
+                      () => _bukaKontak('WA', noHp!),
+                    ),
+                  ),
+                if (hasWA && (hasTG || hasLine)) const SizedBox(width: 8),
+                if (hasTG)
+                  Expanded(
+                    child: _buildContactBtn(
+                      'TG',
+                      const Color(0xFFDBEAFE),
+                      const Color(0xFF1D4ED8),
+                      () => _bukaKontak('TG', tgId!),
+                    ),
+                  ),
+                if ((hasWA || hasTG) && hasLine) const SizedBox(width: 8),
+                if (hasLine)
+                  Expanded(
+                    child: _buildContactBtn(
+                      'LINE',
+                      const Color(0xFFDCFCE7),
+                      const Color(0xFF065F46),
+                      () => _bukaKontak('LINE', lineId!),
+                    ),
+                  ),
+              ],
+            ),
+          if (hasWA || hasTG || hasLine) const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white, elevation: 0, padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-              child: const Text('✓ Setujui Klaim Ini', style: TextStyle(fontWeight: FontWeight.bold)),
+              onPressed: _isProcessing ? null : () => _setujuiKlaim(idKlaim),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF16A34A),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: _isProcessing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Text(
+                      '✓ Setujui Klaim Ini',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
             ),
-          )
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildContactBtn(String label, Color bgColor, Color textColor) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(8)),
-      child: Center(child: Text(label, style: TextStyle(color: textColor, fontSize: 12, fontWeight: FontWeight.bold))),
+  Widget _buildContactBtn(
+    String label,
+    Color bgColor,
+    Color textColor,
+    VoidCallback onTap,
+  ) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: textColor,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
