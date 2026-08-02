@@ -21,54 +21,72 @@ class AuthService {
   }
 
   // Fungsi Login Google — sekarang mengembalikan info User DAN status baru/lama sekaligus
-  Future<({User? user, bool isNewUser})> signInWithGoogle() async {
+  Future<({User? user, bool isNewUser, String peranTerakhir})>
+  signInWithGoogle() async {
     try {
-      await initialize(); // jaga-jaga kalau belum di-init
+      await initialize();
 
-      // 1. Munculkan pop-up pemilihan akun Google
       final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
-
-      // 2. Ambil token (sekarang SYNCHRONOUS, tanpa await)
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
 
-      // 3. Buat kredensial Firebase
       final AuthCredential credential = GoogleAuthProvider.credential(
         idToken: googleAuth.idToken,
       );
 
-      // 4. Masuk ke Firebase Auth
       final UserCredential userCredential = await _auth.signInWithCredential(
         credential,
       );
       final User? user = userCredential.user;
 
-      if (user == null) return (user: null, isNewUser: false);
+      if (user == null)
+        return (user: null, isNewUser: false, peranTerakhir: 'Penyedia');
 
-      // 5. Cek akun baru vs lama — HANYA SEKALI di sini, hasilnya dikembalikan ke pemanggil
-      final bool isNewUser = await cekAkunBaru(user.uid);
+      // Ambil data detail dari fungsi cekAkunDetail
+      final detail = await cekAkunDetail(user.uid);
 
-      return (user: user, isNewUser: isNewUser);
+      return (
+        user: user,
+        isNewUser: detail.isNewUser,
+        peranTerakhir: detail.peranTerakhir,
+      );
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
         print("User membatalkan login");
       } else {
         print("ERROR Google Sign In: ${e.code} - ${e.description}");
       }
-      return (user: null, isNewUser: false);
+      return (user: null, isNewUser: false, peranTerakhir: 'Penyedia');
     } catch (e) {
       print("ERROR: $e");
-      return (user: null, isNewUser: false);
+      return (user: null, isNewUser: false, peranTerakhir: 'Penyedia');
     }
   }
 
-  // Fungsi terpisah & REUSABLE — dipakai signInWithGoogle() DAN dipakai lagi
-  // oleh Person 1 di StreamBuilder saat app dibuka ulang (sesi masih tersimpan)
-  Future<bool> cekAkunBaru(String uid) async {
+  // FUNGSI BARU: Mengecek apakah akun baru, sekaligus mengambil peran terakhir
+  Future<({bool isNewUser, String peranTerakhir})> cekAkunDetail(
+    String uid,
+  ) async {
     final DocumentSnapshot userDoc = await _firestore
         .collection('users')
         .doc(uid)
         .get();
-    return !userDoc.exists;
+
+    if (!userDoc.exists) {
+      return (isNewUser: true, peranTerakhir: 'Penyedia');
+    } else {
+      final data = userDoc.data() as Map<String, dynamic>;
+
+      // PERBAIKAN: Memastikan data dibaca sebagai String, bukan dynamic
+      final String peran = (data['peran_terakhir'] as String?) ?? 'Penyedia';
+
+      return (isNewUser: false, peranTerakhir: peran);
+    }
+  }
+
+  // Menjaga kompatibilitas jika masih ada yang memanggil cekAkunBaru()
+  Future<bool> cekAkunBaru(String uid) async {
+    final detail = await cekAkunDetail(uid);
+    return detail.isNewUser;
   }
 
   Future<void> signOut() async {

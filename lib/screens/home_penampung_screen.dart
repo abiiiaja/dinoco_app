@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'list_postingan_screen.dart';
-import '../widgets/bottom_nav_penyedia.dart';
 
 class HomePenampungScreen extends StatelessWidget {
   const HomePenampungScreen({super.key});
@@ -76,42 +75,6 @@ class HomePenampungScreen extends StatelessWidget {
             );
           },
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
-            child: ElevatedButton.icon(
-              onPressed: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const BottomNavPenyedia(),
-                  ),
-                );
-              },
-              icon: const Icon(
-                Icons.swap_horiz,
-                size: 16,
-                color: Color(0xFF15803D),
-              ),
-              label: const Text(
-                'Ganti Peran',
-                style: TextStyle(
-                  color: Color(0xFF15803D),
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDCFCE7),
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       // BUNGKUS SELURUH BODY DENGAN STREAM BUILDER KLAIM
       body: StreamBuilder<QuerySnapshot>(

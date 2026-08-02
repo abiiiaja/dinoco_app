@@ -35,7 +35,6 @@ class _BuatPostinganScreenState extends State<BuatPostinganScreen> {
     'Ampas Kopi/Teh',
     'Sisa Ikan/Daging',
     'Cangkang Telur',
-    'Minyak Jelantah',
     'Sisa Buah Busuk',
     'Daun & Ranting',
     'Sekam/Dedak Padi',

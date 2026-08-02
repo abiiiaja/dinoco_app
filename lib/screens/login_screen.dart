@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../services/auth_service.dart'; // 1. Tambahkan import ini
+import '../services/auth_service.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -50,7 +51,7 @@ class LoginScreen extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Koneksi Digital untuk Siklus Organik',
+                'Koneksi Digital untuk Siklus Sampah Organik',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
@@ -65,7 +66,7 @@ class LoginScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
-                  vertical: 24,
+                  vertical: 20, // Padding vertikal dirampingkan
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -91,11 +92,6 @@ class LoginScreen extends StatelessWidget {
                     const SizedBox(height: 14),
                     InkWell(
                       onTap: () async {
-                        // LOGIC ASLI dari login_screen.dart yang sudah berfungsi —
-                        // TIDAK ADA navigasi manual di sini. StreamBuilder di main.dart
-                        // yang otomatis mengarahkan ke LengkapiProfilScreenSementara
-                        // (user baru) atau HomeScreen (user lama) begitu status
-                        // Firebase Auth berubah.
                         print("Proses Login Google dimulai...");
 
                         final result = await AuthService().signInWithGoogle();
@@ -131,16 +127,20 @@ class LoginScreen extends StatelessWidget {
                           ),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Row(
+                        child: Row(
+                          // <-- Hapus kata 'const' di sini
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
-                              Icons.g_mobiledata_rounded,
-                              size: 28,
-                              color: Color(0xFF1A2E1D),
+                            SvgPicture.asset(
+                              'assets/images/google_logo.svg',
+                              width: 20,
+                              height: 20,
                             ),
-                            SizedBox(width: 8),
-                            Text(
+                            const SizedBox(
+                              width: 6,
+                            ), // <-- Tambahkan const di sini
+                            const Text(
+                              // <-- Tambahkan const di sini
                               'Masuk dengan Google',
                               style: TextStyle(
                                 fontSize: 14,
@@ -152,65 +152,12 @@ class LoginScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    RichText(
-                      textAlign: TextAlign.center,
-                      text: const TextSpan(
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF9CA3AF),
-                          height: 1.6,
-                          fontFamily: 'Inter',
-                        ),
-                        children: [
-                          TextSpan(text: 'Dengan masuk, Anda menyetujui '),
-                          TextSpan(
-                            text: 'Syarat & Ketentuan',
-                            style: TextStyle(
-                              color: Color(0xFF16A34A),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    // Sisa ruang kosong dari Syarat & Ketentuan telah dihapus
                   ],
                 ),
               ),
 
-              // --- Footer Event ---
-              const SizedBox(height: 28),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 5,
-                    height: 5,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF16A34A),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'Green Economy · IT Fest 2026',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF9CA3AF),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    width: 5,
-                    height: 5,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF16A34A),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ],
-              ),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: []),
             ],
           ),
         ),

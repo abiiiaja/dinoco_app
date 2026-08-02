@@ -23,7 +23,7 @@ class DetailPostPenampungScreen extends StatefulWidget {
 
 class _DetailPostPenampungScreenState extends State<DetailPostPenampungScreen> {
   bool _isClaimed = false;
-  String? _statusKlaim; // Variabel baru untuk menyimpan status spesifik klaim
+  String? _statusKlaim;
   bool _isLoading = false;
   bool _isMapLoading = false;
   int _currentImageIndex = 0;
@@ -47,13 +47,11 @@ class _DetailPostPenampungScreenState extends State<DetailPostPenampungScreen> {
           .get();
 
       if (snapshot.docs.isNotEmpty) {
-        // Cari klaim yang statusnya Menunggu, Disetujui, atau Selesai
         String? statusDitemukan;
         for (var doc in snapshot.docs) {
           final st = doc['status'];
           if (st == 'Disetujui' || st == 'Menunggu' || st == 'Selesai') {
             statusDitemukan = st;
-            // Prioritaskan 'Disetujui' jika kebetulan ada beberapa riwayat klaim
             if (st == 'Disetujui') break;
           }
         }
@@ -237,7 +235,7 @@ class _DetailPostPenampungScreenState extends State<DetailPostPenampungScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
+                    color: Colors.black.withValues(alpha: 0.5),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.close, color: Colors.white, size: 24),
@@ -253,8 +251,6 @@ class _DetailPostPenampungScreenState extends State<DetailPostPenampungScreen> {
   @override
   Widget build(BuildContext context) {
     final berat = widget.postinganData['berat_kg']?.toString() ?? '0';
-    final deskripsi =
-        widget.postinganData['deskripsi']?.toString() ?? 'Tidak ada deskripsi.';
 
     final Timestamp? waktuTimestamp =
         widget.postinganData['waktu_dibuat'] ??
@@ -347,11 +343,11 @@ class _DetailPostPenampungScreenState extends State<DetailPostPenampungScreen> {
                         decoration: BoxDecoration(
                           color: _currentImageIndex == index
                               ? const Color(0xFF16A34A)
-                              : Colors.white.withOpacity(0.8),
+                              : Colors.white.withValues(alpha: 0.8),
                           borderRadius: BorderRadius.circular(3),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
+                              color: Colors.black.withValues(alpha: 0.1),
                               blurRadius: 2,
                             ),
                           ],
@@ -396,38 +392,8 @@ class _DetailPostPenampungScreenState extends State<DetailPostPenampungScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'DESKRIPSI',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF6B7280),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          deskripsi,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            height: 1.5,
-                            color: Color(0xFF1A2E1D),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+
+                  // Bagian deskripsi telah dihapus dari sini
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(

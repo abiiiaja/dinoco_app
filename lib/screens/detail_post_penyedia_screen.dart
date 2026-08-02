@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../utils/format_util.dart';
+import 'edit_postingan_screen.dart';
 
 class DetailPostPenyediaScreen extends StatefulWidget {
   final String postinganId;
@@ -21,7 +22,6 @@ class DetailPostPenyediaScreen extends StatefulWidget {
 class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
   bool _isProcessing = false;
 
-  // PERUBAHAN 1: Mengubah fungsi agar mengembalikan List (Daftar), bukan satu baris teks String
   List<String> _getKategoriList(Map<String, dynamic> data) {
     final List<dynamic> rawKategoriBaru = data['kategori_sampah'] ?? [];
     final List<String> rawKategoriLama = List<String>.from(
@@ -47,7 +47,6 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
     return kategoriDisplay.isNotEmpty ? kategoriDisplay : ['Tanpa Kategori'];
   }
 
-  // Logika Batch Write Atomik
   Future<void> _setujuiKlaim(String idKlaimTerpilih) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -138,7 +137,6 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
     }
   }
 
-  // Buka Kontak URL
   Future<void> _bukaKontak(String tipe, String data) async {
     String urlString = '';
     if (tipe == 'WA') {
@@ -157,10 +155,110 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
     }
   }
 
+  // LOGIKA DIPERBARUI: Penolakan Klaim Atomik + Navigasi Edit
+  Future<void> _peringatanEditPostingan(int totalKlaimMenunggu) async {
+    final konfirmasi = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(
+          'Peringatan Edit',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Color(0xFFDC2626),
+          ),
+        ),
+        content: Text(
+          'Saat ini ada $totalKlaimMenunggu penampung yang menunggu persetujuan Anda.\n\nJika Anda melanjutkan edit, status postingan akan "Disembunyikan" dan SEMUA klaim yang ada saat ini akan OTOMATIS DITOLAK karena spesifikasi sampah mungkin berubah.',
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: Color(0xFF6B7280)),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text(
+              'Lanjut Edit',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (konfirmasi == true) {
+      setState(() => _isProcessing = true);
+
+      try {
+        final batch = FirebaseFirestore.instance.batch();
+
+        // 1. Ubah status postingan menjadi Disembunyikan
+        final postRef = FirebaseFirestore.instance
+            .collection('postingan')
+            .doc(widget.postinganId);
+        batch.update(postRef, {'status': 'Disembunyikan'});
+
+        // 2. Tarik semua klaim yang menunggu pada postingan ini, lalu tolak semuanya
+        final klaimSnap = await FirebaseFirestore.instance
+            .collection('klaim')
+            .where('id_postingan', isEqualTo: widget.postinganId)
+            .where('status', isEqualTo: 'Menunggu')
+            .get();
+
+        for (var doc in klaimSnap.docs) {
+          batch.update(doc.reference, {'status': 'Ditolak'});
+        }
+
+        // Eksekusi semua perubahan sekaligus (Atomik)
+        await batch.commit();
+
+        if (mounted) {
+          setState(() => _isProcessing = false);
+
+          // Tutup halaman detail dan arahkan langsung ke halaman form Edit Postingan
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => EditPostinganScreen(
+                postinganId: widget.postinganId,
+                postinganData: widget.postinganData,
+              ),
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isProcessing = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Terjadi kesalahan sistem: $e'),
+              backgroundColor: const Color(0xFFDC2626),
+            ),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = widget.postinganData;
-    final kategoriList = _getKategoriList(data); // Memanggil fungsi baru
+    final kategoriList = _getKategoriList(data);
     final berat = data['berat_kg']?.toString() ?? '0';
     final waktuPosting =
         (data['waktu_dibuat'] ?? data['waktu_posting'] as Timestamp?)?.toDate();
@@ -229,7 +327,6 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  // PERUBAHAN 2: Menggunakan Wrap untuk merender kategori satu per satu
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -238,7 +335,6 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
 
                   const SizedBox(height: 12),
 
-                  // PERUBAHAN 3: Menggunakan Wrap untuk informasi Berat & Waktu agar kebal dari layar sempit
                   Wrap(
                     spacing: 16,
                     runSpacing: 8,
@@ -317,8 +413,8 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
                 }
 
                 final klaimDocs = snapshot.data?.docs.toList() ?? [];
+                final jumlahKlaim = klaimDocs.length;
 
-                // Urutkan data secara lokal seperti yang telah disepakati
                 klaimDocs.sort((a, b) {
                   final dataA = a.data() as Map<String, dynamic>;
                   final dataB = b.data() as Map<String, dynamic>;
@@ -341,23 +437,57 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
                             color: Color(0xFF1A2E1D),
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            '${klaimDocs.length} penampung',
-                            style: const TextStyle(
-                              color: Color(0xFFD97706),
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                        // TOMBOL EDIT BERADA DI SINI, TEPAT DI SEBELAH JUMLAH KLAIM
+                        Row(
+                          children: [
+                            if (jumlahKlaim > 0)
+                              InkWell(
+                                onTap: _isProcessing
+                                    ? null
+                                    : () =>
+                                          _peringatanEditPostingan(jumlahKlaim),
+                                child: Container(
+                                  margin: const EdgeInsets.only(right: 8),
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFEE2E2),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: _isProcessing
+                                      ? const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(
+                                            color: Color(0xFFDC2626),
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.edit,
+                                          size: 14,
+                                          color: Color(0xFFDC2626),
+                                        ),
+                                ),
+                              ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF3C7),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '$jumlahKlaim penampung',
+                                style: const TextStyle(
+                                  color: Color(0xFFD97706),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ],
                     ),
@@ -406,7 +536,6 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
                               ? name.substring(0, 2).toUpperCase()
                               : '??';
 
-                          // Ekstrak kontak
                           final noHp = userData['nomor_hp'] as String?;
                           final tgId = userData['telegram_id'] as String?;
                           final lineId = userData['line_id'] as String?;

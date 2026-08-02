@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'list_alamat_screen.dart'; // Import halaman list alamat
-import '../main.dart'; // Sesuaikan path ini jika posisi file main.dart Anda berbeda
+import 'list_alamat_screen.dart';
+import '../main.dart';
 import '../widgets/bottom_nav_penyedia.dart';
 import '../widgets/bottom_nav_penampung.dart';
 
@@ -14,7 +14,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  // Fungsi terpusat untuk menampilkan dialog edit dan menyimpannya ke Firestore
   void _tampilkanDialogEdit(String fieldDb, String judul, String nilaiAwal) {
     TextEditingController editController = TextEditingController(
       text: nilaiAwal,
@@ -67,7 +66,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onPressed: () async {
                 final uid = FirebaseAuth.instance.currentUser?.uid;
                 if (uid != null) {
-                  // Menyimpan langsung ke Firestore
                   await FirebaseFirestore.instance
                       .collection('users')
                       .doc(uid)
@@ -98,7 +96,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // FUNGSI BARU: Menampilkan Bottom Sheet Ganti Peran
   void _tampilkanBottomSheetPeran() {
     showModalBottomSheet(
       context: context,
@@ -149,20 +146,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
   ) {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: () {
+      onTap: () async {
+        // PERUBAHAN: Ubah onTap menjadi asinkron (async)
         Navigator.pop(context);
-        if (namaPeran == 'Penyedia') {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (context) => const BottomNavPenyedia()),
-            (route) => false,
-          );
-        } else {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (context) => const BottomNavPenampung()),
-            (route) => false,
-          );
+
+        // PERUBAHAN: Simpan peran yang dipilih ke Firestore terlebih dahulu
+        final uid = FirebaseAuth.instance.currentUser?.uid;
+        if (uid != null) {
+          try {
+            await FirebaseFirestore.instance
+                .collection('users')
+                .doc(uid)
+                .update({'peran_terakhir': namaPeran});
+          } catch (e) {
+            debugPrint("Gagal menyimpan preferensi peran: $e");
+          }
+        }
+
+        // PERUBAHAN: Navigasi seperti biasa
+        if (mounted) {
+          if (namaPeran == 'Penyedia') {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const BottomNavPenyedia(),
+              ),
+              (route) => false,
+            );
+          } else {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const BottomNavPenampung(),
+              ),
+              (route) => false,
+            );
+          }
         }
       },
       child: Container(
@@ -243,6 +262,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 final email = currentUser.email ?? '';
                 final inisial = nama.isNotEmpty ? nama[0].toUpperCase() : '?';
 
+                final photoUrl = currentUser.photoURL;
+
                 final noHp = userData['nomor_hp'] ?? '';
                 final telegramId = userData['telegram_id'] ?? '';
                 final lineId = userData['line_id'] ?? '';
@@ -265,22 +286,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   BoxShadow(
                                     color: const Color(
                                       0xFF16A34A,
-                                    ).withOpacity(0.25),
+                                    ).withValues(alpha: 0.25),
                                     blurRadius: 12,
                                     offset: const Offset(0, 4),
                                   ),
                                 ],
+                                image: photoUrl != null
+                                    ? DecorationImage(
+                                        image: NetworkImage(photoUrl),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
                               ),
-                              child: Center(
-                                child: Text(
-                                  inisial,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
+                              child: photoUrl == null
+                                  ? Center(
+                                      child: Text(
+                                        inisial,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
                             ),
                             const SizedBox(height: 10),
                             Text(
@@ -304,7 +333,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 24),
 
-                      // Ganti Peran Card
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
@@ -360,7 +388,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Kontak Settings List
                       Container(
                         decoration: BoxDecoration(
                           color: Colors.white,
@@ -406,7 +433,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Navigasi Lainnya
                       _buildNavButton(
                         context,
                         '📍 Daftar Alamat Saya',
@@ -414,7 +440,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
 
                       const SizedBox(height: 12),
-                      // Tombol Logout
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(

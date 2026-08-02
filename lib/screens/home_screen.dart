@@ -4,7 +4,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'buat_postingan_screen.dart';
 import '../services/postingan_service.dart';
 import '../utils/format_util.dart';
-import '../widgets/bottom_nav_penampung.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -46,112 +45,6 @@ class _HomeScreenState extends State<HomeScreen> {
         data['foto_urls'] ?? data['foto_sampah'] ?? [];
     if (fotoUrls.isNotEmpty) return fotoUrls.first.toString();
     return null;
-  }
-
-  void _tampilkanBottomSheetPeran() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Ganti Peran Aktif',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1A2E1D),
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Pilih peran yang ingin kamu gunakan saat ini.',
-                style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
-              ),
-              const SizedBox(height: 20),
-              _buildPilihanPeranSheet('Penyedia', Icons.eco, 'Penyedia Sampah'),
-              const SizedBox(height: 12),
-              _buildPilihanPeranSheet(
-                'Penampung',
-                Icons.recycling,
-                'Penampung Sampah',
-              ),
-              const SizedBox(height: 10),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildPilihanPeranSheet(
-    String namaPeran,
-    IconData icon,
-    String title,
-  ) {
-    bool isSelected = namaPeran == 'Penyedia';
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () {
-        Navigator.pop(context);
-        if (!isSelected) {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (context) => const BottomNavPenampung()),
-            (route) => false,
-          );
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFDCFCE7) : Colors.white,
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFF16A34A)
-                : const Color(0xFFE5E7EB),
-            width: isSelected ? 1.5 : 1,
-          ),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              color: isSelected
-                  ? const Color(0xFF15803D)
-                  : const Color(0xFF9CA3AF),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: isSelected
-                    ? const Color(0xFF15803D)
-                    : const Color(0xFF1A2E1D),
-              ),
-            ),
-            const Spacer(),
-            if (isSelected)
-              const Icon(
-                Icons.check_circle,
-                color: Color(0xFF16A34A),
-                size: 20,
-              ),
-          ],
-        ),
-      ),
-    );
   }
 
   @override
@@ -197,35 +90,6 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           },
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
-            child: ElevatedButton.icon(
-              onPressed: _tampilkanBottomSheetPeran,
-              icon: const Icon(
-                Icons.swap_horiz,
-                size: 16,
-                color: Color(0xFF15803D),
-              ),
-              label: const Text(
-                'Ganti Peran',
-                style: TextStyle(
-                  color: Color(0xFF15803D),
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDCFCE7),
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       // BUNGKUS SELURUH BODY DENGAN STREAM BUILDER POSTINGAN
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(

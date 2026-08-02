@@ -44,7 +44,6 @@ class _EditPostinganScreenState extends State<EditPostinganScreen> {
     'Ampas Kopi/Teh',
     'Sisa Ikan/Daging',
     'Cangkang Telur',
-    'Minyak Jelantah',
     'Sisa Buah Busuk',
     'Daun & Ranting',
     'Sekam/Dedak Padi',
@@ -728,8 +727,9 @@ class _EditPostinganScreenState extends State<EditPostinganScreen> {
                           );
                         }).toList(),
                         onChanged: (String? newValue) {
-                          if (newValue != null)
+                          if (newValue != null) {
                             setState(() => _satuanPilihan = newValue);
+                          }
                         },
                       ),
                     ),
