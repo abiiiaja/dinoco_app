@@ -422,14 +422,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             ),
                             _ContactTile(
-                              label: 'Telegram',
+                              label: 'Username Telegram',
                               value: telegramId.isNotEmpty
                                   ? telegramId
                                   : 'Belum diisi',
                               isLast: false,
                               onEdit: () => _tampilkanDialogEdit(
                                 'telegram_id',
-                                'Telegram ID',
+                                'Username Telegram',
                                 telegramId,
                               ),
                             ),

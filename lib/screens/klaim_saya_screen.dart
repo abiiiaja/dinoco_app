@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'detail_post_penampung_screen.dart';
-// import 'package:url_launcher/url_launcher.dart'; // Aktifkan ini nanti saat integrasi deep-link kontak
+import 'package:url_launcher/url_launcher.dart';
 
 class KlaimSayaScreen extends StatefulWidget {
   const KlaimSayaScreen({super.key});
@@ -75,6 +75,24 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
           ),
         );
       }
+    }
+  }
+
+  Future<void> _bukaKontak(String tipe, String data) async {
+    String urlString = '';
+    if (tipe == 'WA') {
+      String hp = data;
+      if (hp.startsWith('0')) hp = '62${hp.substring(1)}';
+      urlString = 'https://wa.me/$hp';
+    } else if (tipe == 'TG') {
+      urlString = 'https://t.me/${data.replaceAll('@', '')}';
+    } else if (tipe == 'LINE') {
+      urlString = 'https://line.me/ti/p/~$data';
+    }
+
+    final url = Uri.parse(urlString);
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
     }
   }
 
@@ -536,6 +554,7 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
                                 child: _buildContactBtn(
                                   'WhatsApp',
                                   const Color(0xFF25D366),
+                                  () => _bukaKontak('WA', noHp),
                                 ),
                               ),
                             if (hasWA && (hasTG || hasLine))
@@ -545,6 +564,7 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
                                 child: _buildContactBtn(
                                   'Telegram',
                                   const Color(0xFF229ED9),
+                                  () => _bukaKontak('TG', tgId),
                                 ),
                               ),
                             if ((hasWA || hasTG) && hasLine)
@@ -552,8 +572,9 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
                             if (hasLine)
                               Expanded(
                                 child: _buildContactBtn(
-                                  'Line',
+                                  'LINE',
                                   const Color(0xFF00B900),
+                                  () => _bukaKontak('LINE', lineId),
                                 ),
                               ),
                           ],
@@ -669,11 +690,9 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
     );
   }
 
-  Widget _buildContactBtn(String label, Color color) {
+  Widget _buildContactBtn(String label, Color color, VoidCallback onTap) {
     return InkWell(
-      onTap: () {
-        // TODO: Integrasi dengan url_launcher
-      },
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(

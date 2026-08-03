@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:device_preview/device_preview.dart';
+//import 'package:device_preview/device_preview.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'screens/login_screen.dart';
@@ -11,7 +11,7 @@ import 'widgets/bottom_nav_penampung.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  runApp(DevicePreview(enabled: true, builder: (context) => const DinocoApp()));
+  runApp(const DinocoApp());
 }
 
 class DinocoApp extends StatelessWidget {
@@ -20,8 +20,6 @@ class DinocoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      locale: DevicePreview.locale(context),
-      builder: DevicePreview.appBuilder,
       title: 'DINOCO',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

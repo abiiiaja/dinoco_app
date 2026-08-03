@@ -199,14 +199,14 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
             ),
             const SizedBox(height: 16),
 
-            _buildInputLabel('Telegram ID (Opsional)'),
+            _buildInputLabel('Telegram (Opsional)'),
             TextFormField(
               controller: _tgController,
-              decoration: _inputDecoration('username'),
+              decoration: _inputDecoration('username telegram'),
             ),
             const SizedBox(height: 16),
 
-            _buildInputLabel('Line ID (Opsional)'),
+            _buildInputLabel('Line (Opsional)'),
             TextFormField(
               controller: _lineController,
               decoration: _inputDecoration('line id'),

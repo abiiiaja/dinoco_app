@@ -662,9 +662,9 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
                 if (hasWA)
                   Expanded(
                     child: _buildContactBtn(
-                      'WA',
-                      const Color(0xFFDCFCE7),
-                      const Color(0xFF15803D),
+                      'WhatsApp',
+                      const Color(0xFF25D366),
+                      Colors.white,
                       () => _bukaKontak('WA', noHp!),
                     ),
                   ),
@@ -672,9 +672,9 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
                 if (hasTG)
                   Expanded(
                     child: _buildContactBtn(
-                      'TG',
-                      const Color(0xFFDBEAFE),
-                      const Color(0xFF1D4ED8),
+                      'Telegram',
+                      const Color(0xFF229ED9),
+                      Colors.white,
                       () => _bukaKontak('TG', tgId!),
                     ),
                   ),
@@ -683,8 +683,8 @@ class _DetailPostPenyediaScreenState extends State<DetailPostPenyediaScreen> {
                   Expanded(
                     child: _buildContactBtn(
                       'LINE',
-                      const Color(0xFFDCFCE7),
-                      const Color(0xFF065F46),
+                      const Color(0xFF00B900),
+                      Colors.white,
                       () => _bukaKontak('LINE', lineId!),
                     ),
                   ),
