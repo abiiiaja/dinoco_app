@@ -139,7 +139,7 @@ class _BuatAlamatTambahanScreenState extends State<BuatAlamatTambahanScreen> {
       backgroundColor: const Color(0xFFF0FDF4),
       appBar: AppBar(
         title: const Text(
-          'Buat Alamat Pertama',
+          'Buat Alamat Tambahan',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,

@@ -109,6 +109,60 @@ class _AuthWrapperState extends State<AuthWrapper> {
       );
     }
 
+    // 2. Variabel _adaError DIGUNAKAN DI SINI (ini membuat warning hilang)
+    if (_adaError) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.wifi_off_rounded,
+                  size: 64,
+                  color: Color(0xFFEF4444),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Gagal Memuat Data Pengguna',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1A2E1D),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Periksa kembali koneksi internet Anda, lalu coba muat ulang.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: _periksaDataUser,
+                  icon: const Icon(Icons.refresh, color: Colors.white),
+                  label: const Text(
+                    'Coba Lagi',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF16A34A),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (_isNewUser) {
       return const LengkapiProfilScreen();
     } else {

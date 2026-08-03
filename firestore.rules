@@ -34,9 +34,9 @@ service cloud.firestore {
       allow create: if request.auth != null
                     && request.resource.data.id_penampung == request.auth.uid;
                     
-      // Hanya Penampung (jika ingin membatalkan) ATAU Penyedia (jika ingin menyetujui/menolak) yang bisa mengubah dokumen
       allow update: if request.auth != null
-                    && (resource.data.id_penampung == request.auth.uid || resource.data.uid_penyedia == request.auth.uid);
+                    && (resource.data.id_penampung == request.auth.uid
+                        || get(/databases/$(database)/documents/postingan/$(resource.data.id_postingan)).data.uid_penyedia == request.auth.uid);
     }
   }
 }

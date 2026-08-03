@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -14,7 +15,12 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  void _tampilkanDialogEdit(String fieldDb, String judul, String nilaiAwal) {
+  void _tampilkanDialogEdit(
+    String fieldDb,
+    String judul,
+    String nilaiAwal, {
+    bool hanyaAngka = false,
+  }) {
     TextEditingController editController = TextEditingController(
       text: nilaiAwal,
     );
@@ -36,6 +42,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           content: TextField(
             controller: editController,
+            // ← Keyboard berubah jadi angka jika hanyaAngka = true
+            keyboardType: hanyaAngka
+                ? TextInputType.number
+                : TextInputType.text,
+            // ← Mencegah input selain angka
+            inputFormatters: hanyaAngka
+                ? [FilteringTextInputFormatter.digitsOnly]
+                : null,
             decoration: InputDecoration(
               hintText: 'Masukkan $judul baru',
               filled: true,
@@ -397,17 +411,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Column(
                           children: [
                             _ContactTile(
-                              label: '📱 Nomor HP (WA)',
+                              label: 'Nomor HP (WhatsApp)',
                               value: noHp.isNotEmpty ? noHp : 'Belum diisi',
                               isLast: false,
                               onEdit: () => _tampilkanDialogEdit(
                                 'nomor_hp',
                                 'Nomor HP',
                                 noHp,
+                                hanyaAngka: true,
                               ),
                             ),
                             _ContactTile(
-                              label: '✈️ Telegram',
+                              label: 'Telegram',
                               value: telegramId.isNotEmpty
                                   ? telegramId
                                   : 'Belum diisi',
@@ -419,7 +434,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             ),
                             _ContactTile(
-                              label: '🟢 Line ID',
+                              label: 'Line ID',
                               value: lineId.isNotEmpty ? lineId : 'Belum diisi',
                               isLast: true,
                               onEdit: () => _tampilkanDialogEdit(
