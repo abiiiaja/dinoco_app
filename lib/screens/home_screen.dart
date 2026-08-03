@@ -75,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Selamat pagi 👋',
+                  'Halo Penyedia 👋',
                   style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
                 ),
                 Text(
