@@ -17,7 +17,7 @@
         </intent>
     </queries>
     <application
-        android:label="dinoco_app_1"
+        android:label="DINOCO"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
