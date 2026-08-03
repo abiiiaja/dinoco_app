@@ -147,10 +147,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () async {
-        // PERUBAHAN: Ubah onTap menjadi asinkron (async)
         Navigator.pop(context);
 
-        // PERUBAHAN: Simpan peran yang dipilih ke Firestore terlebih dahulu
         final uid = FirebaseAuth.instance.currentUser?.uid;
         if (uid != null) {
           try {
@@ -163,7 +161,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           }
         }
 
-        // PERUBAHAN: Navigasi seperti biasa
         if (mounted) {
           if (namaPeran == 'Penyedia') {
             Navigator.pushAndRemoveUntil(
@@ -343,27 +340,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Mode Aplikasi',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF1A2E1D),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Mode Aplikasi',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF1A2E1D),
+                                    ),
                                   ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'Pindah ke Penyedia / Penampung',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Color(0xFF6B7280),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Pindah ke Penyedia / Penampung',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF6B7280),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             ElevatedButton.icon(
                               onPressed: _tampilkanBottomSheetPeran,
                               icon: const Icon(

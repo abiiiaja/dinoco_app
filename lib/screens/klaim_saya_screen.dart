@@ -231,7 +231,7 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
         // Simpan widget konten ke dalam variabel
         final Widget content = childBuilder(postinganData);
 
-        // Jika tidak boleh diklik (misal: Selesai), langsung kembalikan konten tanpa InkWell
+        // Jika tidak boleh diklik, langsung kembalikan konten tanpa InkWell
         if (!isClickable) {
           return content;
         }
@@ -256,12 +256,12 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
     );
   }
 
-  // --- Desain Item: Menunggu (Kini dilengkapi tombol batal) ---
+  // --- Desain Item: Menunggu ---
   Widget _buildWaitingItem(QueryDocumentSnapshot klaimDoc) {
     return _buildItemWithPostingan(klaimDoc, (postinganData) {
       final kategori = _getKategoriUtama(postinganData);
       final berat = postinganData['berat_kg']?.toString() ?? '0';
-      final klaimId = klaimDoc.id; // Diambil untuk eksekusi fungsi batal
+      final klaimId = klaimDoc.id;
 
       return Container(
         margin: const EdgeInsets.only(bottom: 12),
@@ -452,6 +452,18 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
                     userSnap.data!.data() as Map<String, dynamic>? ?? {};
                 final namaPenyedia = userData['nama'] ?? 'Penyedia';
 
+                // Menerapkan penarikan foto profil Google dari database
+                final photoUrl = userData['photoUrl'] ?? userData['photo_url'];
+
+                // Mengecek eksistensi tiap-tiap kontak
+                final noHp = userData['nomor_hp'] as String?;
+                final tgId = userData['telegram_id'] as String?;
+                final lineId = userData['line_id'] as String?;
+
+                final hasWA = noHp != null && noHp.isNotEmpty;
+                final hasTG = tgId != null && tgId.isNotEmpty;
+                final hasLine = lineId != null && lineId.isNotEmpty;
+
                 return Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -475,22 +487,30 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
                           Container(
                             width: 32,
                             height: 32,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF059669),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF059669),
                               shape: BoxShape.circle,
+                              image: photoUrl != null
+                                  ? DecorationImage(
+                                      image: NetworkImage(photoUrl),
+                                      fit: BoxFit.cover,
+                                    )
+                                  : null,
                             ),
-                            child: Center(
-                              child: Text(
-                                namaPenyedia.isNotEmpty
-                                    ? namaPenyedia[0].toUpperCase()
-                                    : 'P',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
+                            child: photoUrl == null
+                                ? Center(
+                                    child: Text(
+                                      namaPenyedia.isNotEmpty
+                                          ? namaPenyedia[0].toUpperCase()
+                                          : 'P',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  )
+                                : null,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -506,30 +526,47 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildContactBtn(
-                              'WhatsApp',
-                              const Color(0xFF25D366),
-                            ),
+
+                      // Menampilkan kontak secara dinamis berdasarkan data yang diisi
+                      if (hasWA || hasTG || hasLine)
+                        Row(
+                          children: [
+                            if (hasWA)
+                              Expanded(
+                                child: _buildContactBtn(
+                                  'WhatsApp',
+                                  const Color(0xFF25D366),
+                                ),
+                              ),
+                            if (hasWA && (hasTG || hasLine))
+                              const SizedBox(width: 8),
+                            if (hasTG)
+                              Expanded(
+                                child: _buildContactBtn(
+                                  'Telegram',
+                                  const Color(0xFF229ED9),
+                                ),
+                              ),
+                            if ((hasWA || hasTG) && hasLine)
+                              const SizedBox(width: 8),
+                            if (hasLine)
+                              Expanded(
+                                child: _buildContactBtn(
+                                  'Line',
+                                  const Color(0xFF00B900),
+                                ),
+                              ),
+                          ],
+                        )
+                      else
+                        const Text(
+                          'Penyedia belum melengkapi info kontak.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF6B7280),
+                            fontStyle: FontStyle.italic,
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildContactBtn(
-                              'Telegram',
-                              const Color(0xFF229ED9),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildContactBtn(
-                              'Line',
-                              const Color(0xFF00B900),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
                     ],
                   ),
                 );
@@ -545,15 +582,13 @@ class _KlaimSayaScreenState extends State<KlaimSayaScreen> {
   Widget _buildHistoryItem(QueryDocumentSnapshot klaimDoc) {
     final statusKlaim = klaimDoc['status'];
     final isSuccess = statusKlaim == 'Selesai';
+    final isCanceled = statusKlaim == 'Dibatalkan';
 
     return _buildItemWithPostingan(
       klaimDoc,
       isClickable:
-          !isSuccess, // PERUBAHAN: Matikan klik jika statusnya 'Selesai'
+          false, // PERUBAHAN: Matikan fungsi klik untuk semua item riwayat
       (postinganData) {
-        final isCanceled = statusKlaim == 'Dibatalkan';
-
-        // Logika pembedaan warna visual di tab Riwayat
         final Color statusColor = isSuccess
             ? const Color(0xFF15803D)
             : (isCanceled ? const Color(0xFF4B5563) : const Color(0xFFDC2626));

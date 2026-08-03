@@ -1,9 +1,121 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../widgets/bottom_nav_penyedia.dart';
 import '../widgets/bottom_nav_penampung.dart';
 
-class PilihPeranScreen extends StatelessWidget {
+class PilihPeranScreen extends StatefulWidget {
   const PilihPeranScreen({super.key});
+
+  @override
+  State<PilihPeranScreen> createState() => _PilihPeranScreenState();
+}
+
+class _PilihPeranScreenState extends State<PilihPeranScreen> {
+  String? _peranTerpilih;
+
+  void _tampilkanDialogKonfirmasi(String peran) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      // PERUBAHAN: Ubah nama variabel context menjadi dialogContext
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            'Konfirmasi Peran',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1A2E1D),
+            ),
+          ),
+          content: Text(
+            'Kamu memilih peran $peran sebagai peran utama.\n\nJangan khawatir, kamu tetap bisa menggantinya kapan saja melalui halaman Profil.',
+            style: const TextStyle(
+              fontSize: 13,
+              color: Color(0xFF374151),
+              height: 1.5,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                // Gunakan dialogContext untuk menutup pop-up
+                Navigator.pop(dialogContext);
+                setState(() {
+                  _peranTerpilih = null;
+                });
+              },
+              child: const Text(
+                'Batal',
+                style: TextStyle(color: Color(0xFF6B7280)),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                // 1. Tutup pop-up menggunakan dialogContext
+                Navigator.pop(dialogContext);
+
+                // 2. Simpan peran ke Firestore menggunakan set dengan merge: true
+                // (Lebih aman daripada update agar tidak error jika field belum ada)
+                final uid = FirebaseAuth.instance.currentUser?.uid;
+                if (uid != null) {
+                  try {
+                    await FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(uid)
+                        .set({
+                          'peran_terakhir': peran,
+                        }, SetOptions(merge: true));
+                  } catch (e) {
+                    debugPrint('Gagal menyimpan peran: $e');
+                  }
+                }
+
+                // 3. Navigasi total menggunakan pushAndRemoveUntil agar history bersih
+                if (mounted) {
+                  if (peran == 'Penyedia') {
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const BottomNavPenyedia(),
+                      ),
+                      (route) => false,
+                    );
+                  } else {
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const BottomNavPenampung(),
+                      ),
+                      (route) => false,
+                    );
+                  }
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF16A34A),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'Lanjutkan',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +144,7 @@ class PilihPeranScreen extends StatelessWidget {
         child: Column(
           children: [
             const Text(
-              'Pilih peran kamu sekarang. Kamu bisa mengganti kapan saja dari menu Profil.',
+              'Pilih peran utama. Kamu bisa mengganti peran kapan saja dari menu Profil.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -45,27 +157,35 @@ class PilihPeranScreen extends StatelessWidget {
             // --- CARD PENYEDIA ---
             InkWell(
               onTap: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const BottomNavPenyedia(),
-                  ),
-                );
+                setState(() {
+                  _peranTerpilih = 'Penyedia';
+                });
+                _tampilkanDialogKonfirmasi('Penyedia');
               },
               borderRadius: BorderRadius.circular(16),
-              child: Container(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  border: Border.all(color: const Color(0xFF16A34A), width: 2),
+                  border: Border.all(
+                    color: _peranTerpilih == 'Penyedia'
+                        ? const Color(0xFF16A34A)
+                        : const Color(0xFFE5E7EB),
+                    width: 2,
+                  ),
                   borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF16A34A).withValues(alpha: 0.12),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  boxShadow: _peranTerpilih == 'Penyedia'
+                      ? [
+                          BoxShadow(
+                            color: const Color(
+                              0xFF16A34A,
+                            ).withValues(alpha: 0.12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : [],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,20 +247,35 @@ class PilihPeranScreen extends StatelessWidget {
             // --- CARD PENAMPUNG ---
             InkWell(
               onTap: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const BottomNavPenampung(),
-                  ),
-                );
+                setState(() {
+                  _peranTerpilih = 'Penampung';
+                });
+                _tampilkanDialogKonfirmasi('Penampung');
               },
               borderRadius: BorderRadius.circular(16),
-              child: Container(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  border: Border.all(color: const Color(0xFFE5E7EB), width: 2),
+                  border: Border.all(
+                    color: _peranTerpilih == 'Penampung'
+                        ? const Color(0xFF16A34A)
+                        : const Color(0xFFE5E7EB),
+                    width: 2,
+                  ),
                   borderRadius: BorderRadius.circular(16),
+                  boxShadow: _peranTerpilih == 'Penampung'
+                      ? [
+                          BoxShadow(
+                            color: const Color(
+                              0xFF16A34A,
+                            ).withValues(alpha: 0.12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : [],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:url_launcher/url_launcher.dart'; // Tambahkan import ini
+import 'package:url_launcher/url_launcher.dart';
 import 'detail_post_penyedia_screen.dart';
 import '../services/postingan_service.dart';
 import '../utils/format_util.dart';
@@ -179,7 +179,6 @@ class _PostinganSayaScreenState extends State<PostinganSayaScreen> {
     }
   }
 
-  // FUNGSI BARU: Logika URL Launcher untuk membuka aplikasi eksternal
   Future<void> _bukaKontak(String tipe, String data) async {
     String urlString = '';
     if (tipe == 'WA') {
@@ -389,12 +388,17 @@ class _PostinganSayaScreenState extends State<PostinganSayaScreen> {
                                     .doc(idPenampung)
                                     .get(),
                                 builder: (context, userSnap) {
-                                  // PERUBAHAN: Menarik data kontak Penampung
                                   final userData =
                                       userSnap.data?.data()
                                           as Map<String, dynamic>?;
                                   final namaPenampung =
                                       userData?['nama'] ?? 'Penampung';
+
+                                  // Menarik URL Foto Penampung dari Firestore
+                                  final photoUrl =
+                                      userData?['photoUrl'] ??
+                                      userData?['photo_url'];
+
                                   final noHp = userData?['nomor_hp'] as String?;
                                   final tgId =
                                       userData?['telegram_id'] as String?;
@@ -408,6 +412,7 @@ class _PostinganSayaScreenState extends State<PostinganSayaScreen> {
                                     waktuLalu,
                                     fotoUtama,
                                     namaPenampung,
+                                    penampungPhotoUrl: photoUrl,
                                     noHp: noHp,
                                     tgId: tgId,
                                     lineId: lineId,
@@ -696,7 +701,6 @@ class _PostinganSayaScreenState extends State<PostinganSayaScreen> {
     );
   }
 
-  // PERUBAHAN: Menambahkan parameter kontak pada widget kartu
   Widget _buildDiklaimCard(
     String docId,
     String title,
@@ -704,6 +708,7 @@ class _PostinganSayaScreenState extends State<PostinganSayaScreen> {
     String waktuLalu,
     String? imageUrl,
     String penampung, {
+    String? penampungPhotoUrl,
     String? noHp,
     String? tgId,
     String? lineId,
@@ -786,22 +791,30 @@ class _PostinganSayaScreenState extends State<PostinganSayaScreen> {
                     Container(
                       width: 32,
                       height: 32,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF16A34A),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF16A34A),
                         shape: BoxShape.circle,
+                        image: penampungPhotoUrl != null
+                            ? DecorationImage(
+                                image: NetworkImage(penampungPhotoUrl),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
                       ),
-                      child: Center(
-                        child: Text(
-                          penampung.isNotEmpty
-                              ? penampung[0].toUpperCase()
-                              : '?',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+                      child: penampungPhotoUrl == null
+                          ? Center(
+                              child: Text(
+                                penampung.isNotEmpty
+                                    ? penampung[0].toUpperCase()
+                                    : '?',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            )
+                          : null,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -839,7 +852,6 @@ class _PostinganSayaScreenState extends State<PostinganSayaScreen> {
                   ],
                 ),
 
-                // PERUBAHAN: Menampilkan Tombol Kontak Penampung
                 if (hasWA || hasTG || hasLine) ...[
                   const SizedBox(height: 12),
                   Row(
@@ -884,7 +896,6 @@ class _PostinganSayaScreenState extends State<PostinganSayaScreen> {
     );
   }
 
-  // FUNGSI BARU: Widget Tombol Kontak
   Widget _buildContactBtn(
     String label,
     Color bgColor,

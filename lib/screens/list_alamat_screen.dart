@@ -15,8 +15,6 @@ class ListAlamatScreen extends StatelessWidget {
       .collection('alamat');
 
   // ============ LOGIC: UPDATE is_alamat_utama ============
-  // "Jadikan Alamat Dipilih" — set SATU dokumen jadi true, SEMUA lainnya false.
-  // Dibungkus batch write supaya atomik (semua berhasil atau semua gagal bareng).
   Future<void> _jadikanUtama(
     BuildContext context,
     String idAlamatTerpilih,
@@ -49,7 +47,6 @@ class ListAlamatScreen extends StatelessWidget {
   ) async {
     final semuaAlamat = await _alamatRef.get();
 
-    // Aturan: tidak boleh hapus kalau ini satu-satunya alamat yang tersisa
     if (semuaAlamat.docs.length <= 1) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -61,7 +58,6 @@ class ListAlamatScreen extends StatelessWidget {
       return;
     }
 
-    // Konfirmasi dulu sebelum hapus (mencegah kepencet tidak sengaja)
     final konfirmasi = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -84,9 +80,6 @@ class ListAlamatScreen extends StatelessWidget {
     try {
       await _alamatRef.doc(idAlamat).delete();
 
-      // Kalau yang dihapus adalah alamat UTAMA, otomatis promosikan
-      // alamat lain yang tersisa jadi utama (supaya tidak ada kondisi
-      // "tidak ada satupun alamat utama")
       if (isUtama) {
         final sisaAlamat = semuaAlamat.docs
             .where((d) => d.id != idAlamat)
@@ -108,154 +101,169 @@ class ListAlamatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF0FDF4),
-      appBar: AppBar(
-        title: const Text(
-          'Daftar Alamat',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF1A2E1D),
+    // Membungkus Scaffold dengan PopScope untuk mengendalikan tombol Back fisik pada perangkat (khususnya Android)
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        // Membersihkan seluruh tumpukan halaman dan kembali ke root (Bottom Nav / Profil)
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF0FDF4),
+        appBar: AppBar(
+          // Memodifikasi tombol Back di layar AppBar
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Color(0xFF1A2E1D)),
+            onPressed: () {
+              // Membersihkan seluruh tumpukan halaman dan kembali ke root (Bottom Nav / Profil)
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            },
+          ),
+          title: const Text(
+            'Daftar Alamat',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1A2E1D),
+            ),
+          ),
+          backgroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+          iconTheme: const IconThemeData(color: Color(0xFF1A2E1D)),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(color: const Color(0xFFE5E7EB), height: 1),
           ),
         ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: false,
-        iconTheme: const IconThemeData(color: Color(0xFF1A2E1D)),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFE5E7EB), height: 1),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.lock_outline, size: 14, color: Color(0xFFD97706)),
-                SizedBox(width: 6),
-                Text(
-                  'Nama alamat hanya terlihat oleh kamu.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.lock_outline, size: 14, color: Color(0xFFD97706)),
+                  SizedBox(width: 6),
+                  Text(
+                    'Nama alamat hanya terlihat oleh kamu.',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
 
-            // ============ LOGIC: READ (real-time) ============
-            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: _alamatRef.snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: Color(0xFF16A34A),
-                      ),
-                    ),
-                  );
-                }
-                if (snapshot.hasError) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 40),
-                    child: Center(
-                      child: Text('Gagal memuat alamat: ${snapshot.error}'),
-                    ),
-                  );
-                }
-
-                final docs = snapshot.data?.docs ?? [];
-                if (docs.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40),
-                    child: Center(child: Text('Belum ada alamat tersimpan')),
-                  );
-                }
-
-                // Urutkan: yang utama tampil paling atas
-                final sortedDocs = [...docs]
-                  ..sort((a, b) {
-                    final aUtama =
-                        (a.data()['is_alamat_utama'] as bool?) ?? false;
-                    final bUtama =
-                        (b.data()['is_alamat_utama'] as bool?) ?? false;
-                    return aUtama == bUtama ? 0 : (aUtama ? -1 : 1);
-                  });
-
-                return Column(
-                  children: sortedDocs.map((doc) {
-                    final data = doc.data();
-                    final namaAlamat =
-                        data['nama_alamat'] as String? ?? 'Tanpa Nama';
-                    final isUtama = (data['is_alamat_utama'] as bool?) ?? false;
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _AlamatCard(
-                        namaAlamat: namaAlamat,
-                        isUtama: isUtama,
-                        onJadikanUtama: () => _jadikanUtama(context, doc.id),
-                        onHapus: () => _hapusAlamat(context, doc.id, isUtama),
+              // ============ LOGIC: READ (real-time) ============
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: _alamatRef.snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 40),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF16A34A),
+                        ),
                       ),
                     );
-                  }).toList(),
-                );
-              },
-            ),
-
-            const SizedBox(height: 4),
-
-            // --- Tombol Tambah Alamat ---
-            InkWell(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const BuatAlamatTambahanScreen(),
-                  ),
-                );
-              },
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFF16A34A),
-                    width: 1.5,
-                  ),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.add, color: Color(0xFF16A34A), size: 18),
-                    SizedBox(width: 8),
-                    Text(
-                      'Tambah Alamat Baru',
-                      style: TextStyle(
-                        color: Color(0xFF16A34A),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                  }
+                  if (snapshot.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Center(
+                        child: Text('Gagal memuat alamat: ${snapshot.error}'),
                       ),
+                    );
+                  }
+
+                  final docs = snapshot.data?.docs ?? [];
+                  if (docs.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 40),
+                      child: Center(child: Text('Belum ada alamat tersimpan')),
+                    );
+                  }
+
+                  final sortedDocs = [...docs]
+                    ..sort((a, b) {
+                      final aUtama =
+                          (a.data()['is_alamat_utama'] as bool?) ?? false;
+                      final bUtama =
+                          (b.data()['is_alamat_utama'] as bool?) ?? false;
+                      return aUtama == bUtama ? 0 : (aUtama ? -1 : 1);
+                    });
+
+                  return Column(
+                    children: sortedDocs.map((doc) {
+                      final data = doc.data();
+                      final namaAlamat =
+                          data['nama_alamat'] as String? ?? 'Tanpa Nama';
+                      final isUtama =
+                          (data['is_alamat_utama'] as bool?) ?? false;
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _AlamatCard(
+                          namaAlamat: namaAlamat,
+                          isUtama: isUtama,
+                          onJadikanUtama: () => _jadikanUtama(context, doc.id),
+                          onHapus: () => _hapusAlamat(context, doc.id, isUtama),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 4),
+
+              // --- Tombol Tambah Alamat ---
+              InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const BuatAlamatTambahanScreen(),
                     ),
-                  ],
+                  );
+                },
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFF16A34A),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.add, color: Color(0xFF16A34A), size: 18),
+                      SizedBox(width: 8),
+                      Text(
+                        'Tambah Alamat Baru',
+                        style: TextStyle(
+                          color: Color(0xFF16A34A),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-// Widget kartu alamat — tampilan sama persis seperti sebelumnya,
-// cuma sekarang menerima data dinamis + callback aksi
 class _AlamatCard extends StatelessWidget {
   final String namaAlamat;
   final bool isUtama;
@@ -366,7 +374,6 @@ class _AlamatCard extends StatelessWidget {
                 ),
             ],
           ),
-          // Tombol "Jadikan Alamat Dipilih" hanya muncul kalau BUKAN alamat utama
           if (!isUtama) ...[
             const SizedBox(height: 12),
             SizedBox(

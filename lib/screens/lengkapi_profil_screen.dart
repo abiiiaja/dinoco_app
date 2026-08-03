@@ -23,7 +23,6 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
   @override
   void initState() {
     super.initState();
-    // Ambil nama default dari akun Google, bukan hardcode
     _namaController = TextEditingController(
       text: _currentUser?.displayName ?? '',
     );
@@ -39,7 +38,14 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
   }
 
   Future<void> _simpanProfil() async {
-    // Validasi: nomor HP wajib diisi (sesuai kesepakatan)
+    // Validasi Nama Wajib Diisi
+    if (_namaController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nama lengkap wajib diisi!')),
+      );
+      return;
+    }
+
     if (_hpController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Nomor HP wajib diisi (untuk WhatsApp)')),
@@ -47,11 +53,16 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
       return;
     }
 
-    final uid = _currentUser?.uid;
+    // MEMASTIKAN KITA MENGAMBIL UID RESMI DARI FIREBASE AUTHENTICATION
+    final User? currentUser = FirebaseAuth.instance.currentUser;
+    final uid = currentUser?.uid;
+
     if (uid == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Sesi login tidak ditemukan, coba login ulang'),
+          content: Text(
+            'Sesi login Authentication belum siap, coba login ulang',
+          ),
         ),
       );
       return;
@@ -60,9 +71,10 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
     setState(() => _isSaving = true);
 
     try {
+      // Menyimpan data menggunakan UID resmi Authentication ke Firestore
       await FirebaseFirestore.instance.collection('users').doc(uid).set({
         'nama': _namaController.text.trim(),
-        'foto_profil': _currentUser?.photoURL ?? '',
+        'photo_url': currentUser?.photoURL ?? '',
         'nomor_hp': _hpController.text.trim(),
         'telegram_id': _tgController.text.trim().isEmpty
             ? null
@@ -70,7 +82,11 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
         'line_id': _lineController.text.trim().isEmpty
             ? null
             : _lineController.text.trim(),
-      });
+      }, SetOptions(merge: true));
+
+      debugPrint(
+        "==== PROFIL BERHASIL DISIMPAN KE FIRESTORE DENGAN UID RESMI: $uid ====",
+      );
 
       if (mounted) {
         Navigator.push(
@@ -79,6 +95,7 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
         );
       }
     } catch (e) {
+      debugPrint("==== GAGAL MENYIMPAN PROFIL: $e ====");
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -129,14 +146,15 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF16A34A).withValues(alpha: 0.25),
+                          color: const Color(
+                            0xFF16A34A,
+                          ).withValues(alpha: 0.25),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
                     child: ClipOval(
-                      // Foto profil dari akun Google (TIDAK bisa diganti manual, sesuai kesepakatan)
                       child: fotoUrl != null && fotoUrl.isNotEmpty
                           ? Image.network(
                               fotoUrl,
@@ -157,7 +175,7 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
             ),
             const SizedBox(height: 30),
 
-            _buildInputLabel('Nama Lengkap'),
+            _buildInputLabel('Nama Lengkap *'),
             TextFormField(
               controller: _namaController,
               decoration: _inputDecoration('Nama kamu'),
